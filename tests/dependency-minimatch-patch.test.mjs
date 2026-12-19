@@ -10,8 +10,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 
 test("the reviewed minimatch patch is isolated to the exact named-export consumer", () => {
   const project = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.deepEqual(project.overrides, { "@typescript-eslint/typescript-estree@8.68.0": { minimatch: "11.0.4" } });
-  assert.equal(consumer("minimatch/package.json").version, "11.0.4");
+  assert.deepEqual(project.overrides, { "@typescript-eslint/typescript-estree@8.68.0": { minimatch: "11.0.18" } });
+  assert.equal(consumer("minimatch/package.json").version, "11.0.18");
   const { minimatch } = consumer("minimatch");
   for (const [filename, pattern, expected] of [["fixture.ts", "*.ts", true], [".fixture.ts", "*.ts", true],
     ["nested/fixture.ts", "*.ts", false], ["fixture.js", "*.ts", false]]) {
@@ -41,6 +41,6 @@ test("the lockfile has no remaining minimatch version in the affected advisory r
   assert.ok(entries.length > 0);
   for (const [, item] of entries) {
     const [major, minor, patch] = item.version.split(".").map(Number);
-    assert.ok(major < 7 || major > 11 || major === 11 && (minor > 0 || patch >= 1), item.version);
+    assert.ok(major < 7 || major > 11 || major === 11 && (minor > 0 || patch >= 8), item.version);
   }
 });
