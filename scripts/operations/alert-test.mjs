@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { policy, validateTarget } from "./policy.mjs";
-import { sendBrevoAlert } from "./brevo.mjs";
+import { BrevoFailure, sendBrevoAlert } from "./brevo.mjs";
 
 export async function testAlert(env, fetcher = fetch) {
   validateTarget(env);
@@ -23,5 +23,14 @@ export async function testAlert(env, fetcher = fetch) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { assert.equal(process.argv.length, 2); console.log(JSON.stringify(await testAlert(process.env))); }
-  catch { console.error(JSON.stringify({ status: "failed", operation: "alert-delivery-test", privateDetailsWithheld: true, productionTouched: false })); process.exitCode = 1; }
+  catch (error) {
+    const failure = error instanceof BrevoFailure;
+    console.error(JSON.stringify({
+      status: "failed", operation: "alert-delivery-test",
+      code: failure ? error.code : "ALERT_TEST_CONFIGURATION_FAILED",
+      httpStatus: failure ? error.status : undefined,
+      automaticRetry: false, privateDetailsWithheld: true, productionTouched: false,
+    }));
+    process.exitCode = 1;
+  }
 }

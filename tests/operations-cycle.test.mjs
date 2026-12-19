@@ -152,13 +152,26 @@ test("Brevo sends one consented, fixed-payload test to its pinned API; missing s
     });
     assert.equal(result.provider, "brevo"); assert.equal(result.providerAccepted, true); assert.equal(result.inboxDeliveryConfirmed, false);
     const forbidden = async () => { throw new Error("Must not send"); };
-    await assert.rejects(testAlert({ ...configured, OPS_BREVO_API_KEY: undefined }, forbidden));
+    await assert.rejects(testAlert({ ...configured, OPS_BREVO_API_KEY: undefined }, forbidden), { code: "BREVO_KEY_MISSING" });
+    await assert.rejects(testAlert({ ...configured, OPS_BREVO_API_KEY: "invalid" }, forbidden), { code: "BREVO_KEY_FORMAT_INVALID" });
     await assert.rejects(testAlert({ ...configured, OPS_ALERT_TEST_CONFIRM: "unapproved@example.test" }, forbidden));
     policy.staging.alertSenderVerified = false; await assert.rejects(testAlert(configured, forbidden));
     policy.staging.alertSenderVerified = true;
     await assert.rejects(sendBrevoAlert({ sampledAt: new Date().toISOString(), incidents: ["unreviewed student content"] }, configured, forbidden, true));
-    for (const status of [400, 401, 429, 500]) await assert.rejects(testAlert(configured, async () => { calls++; return new Response(null, { status }); }));
-    assert.equal(calls, 5);
+    for (const [status, code] of [[400, "BREVO_BAD_REQUEST"], [401, "BREVO_UNAUTHORIZED"],
+      [403, "BREVO_FORBIDDEN"], [429, "BREVO_RATE_LIMITED"], [500, "BREVO_UNEXPECTED_STATUS"]]) {
+      await assert.rejects(testAlert(configured, async () => {
+        calls++;
+        return new Response(secret, { status });
+      }), { code, status, message: code });
+    }
+    for (const [name, code] of [["TimeoutError", "BREVO_TIMEOUT"], ["TypeError", "BREVO_TRANSPORT_FAILED"]]) {
+      await assert.rejects(testAlert(configured, async () => {
+        calls++;
+        throw new DOMException(secret, name);
+      }), { code, message: code });
+    }
+    assert.equal(calls, 8);
   } finally { policy.staging.alertSenderEmail = sender; policy.staging.alertSenderVerified = verified; }
 });
 
