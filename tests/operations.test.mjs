@@ -7,7 +7,7 @@ import { validateTarget, validateBackupPolicy, validateObject, expiredSnapshots,
 import { controlledEnvironment, command } from "../scripts/operations/process.mjs";
 import { storagePack, decodeStoragePack, boundedBody, validateBuckets } from "../scripts/operations/storage.mjs";
 import { resticClient } from "../scripts/operations/restic.mjs";
-import { countsOnly, evaluateSignals, logSummary, readLogCounts, verifiedBackupFreshness, monitor } from "../scripts/operations/monitor.mjs";
+import { countsOnly, evaluateSignals, logSummary, readLogCounts, verifiedBackupFreshness, monitor, vercelIncidents } from "../scripts/operations/monitor.mjs";
 import { validateExportedSnapshot, publicationRestoreSql } from "../scripts/operations/database.mjs";
 import { validateServiceKey, capture } from "../scripts/operations/backup.mjs";
 
@@ -202,6 +202,14 @@ test("monitor distinguishes operational failures, suspicious traffic, capacity a
   for (const code of ["TRAFFIC_REVIEW", "AUTH_FAILURE_SPIKE", "SMTP_FAILURES", "RESERVATION_FAILURES", "DATABASE_CONNECTION_PRESSURE", "STORAGE_CAPACITY_PRESSURE"]) assert.ok(result.includes(code));
   for (const code of ["DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "RUNTIME_COVERAGE_INCOMPLETE", "BACKUP_NOT_VERIFIED_FRESH"]) assert.ok(evaluateSignals({}).includes(code));
   assert.ok(evaluateSignals({ ...clean, runtime: { truncated: true } }).includes("RUNTIME_COVERAGE_INCOMPLETE"));
+});
+test("local Vercel coverage cannot substitute for full staging health", () => {
+  const deployment = { state: "READY" };
+  const signals = { deployment, runtime: { errors: 0, serverFailures: 0, truncated: false } };
+  assert.deepEqual(vercelIncidents(signals), []);
+  assert.ok(evaluateSignals(signals).includes("DATABASE_UNAVAILABLE"));
+  assert.deepEqual(vercelIncidents({ deployment, runtime: null }), ["RUNTIME_COVERAGE_INCOMPLETE"]);
+  assert.deepEqual(vercelIncidents({ deployment, runtime: { ...signals.runtime, serverFailures: 1 } }), ["SERVER_ERRORS"]);
 });
 test("Vercel failures report only the event response and allowlisted reasons", async () => {
   const failure = async stderr => assert.rejects(command(process.execPath,

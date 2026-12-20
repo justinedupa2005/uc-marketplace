@@ -40,11 +40,16 @@ export function countsOnly(row, names) {
   return result;
 }
 
-export function evaluateSignals(signals, selected = policy.staging) {
+export function vercelIncidents(signals) {
   const incidents = [];
   if (signals.deployment?.state !== "READY") incidents.push("DEPLOYMENT_NOT_READY");
   if (!signals.runtime || signals.runtime.truncated) incidents.push("RUNTIME_COVERAGE_INCOMPLETE");
   else if (signals.runtime.errors || signals.runtime.serverFailures) incidents.push("SERVER_ERRORS");
+  return incidents;
+}
+
+export function evaluateSignals(signals, selected = policy.staging) {
+  const incidents = vercelIncidents(signals);
   if (!signals.database) incidents.push("DATABASE_UNAVAILABLE");
   else {
     const db = signals.database;
@@ -191,10 +196,21 @@ export async function notify(report, env, fetcher = fetch) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    assert.ok(process.argv.length === 2 || process.argv.length === 3 && process.argv[2] === "--notify");
-    const report = await monitor(await prepareCa(process.env));
-    if (process.argv[2] === "--notify") await notify(report, process.env);
-    console.log(JSON.stringify(report));
-    if (report.status !== "healthy") process.exitCode = 1;
+    const mode = process.argv[2];
+    assert.ok(process.argv.length <= 3);
+    if (mode === "--local-vercel") {
+      assert.ok(!process.env.GITHUB_ACTIONS && !process.env.OPS_VERCEL_TOKEN);
+      const signals = await vercelSignals({ ...process.env, OPS_VERCEL_CLI: path.resolve(".qa/operations/vercel/node_modules/vercel/dist/vc.js") });
+      const incidents = vercelIncidents(signals);
+      console.log(JSON.stringify({ environment: "staging", scope: "vercel-only", sampledAt: new Date().toISOString(),
+        windowMinutes: 15, incidents, signals }));
+      if (incidents.length) process.exitCode = 1;
+    } else {
+      assert.ok(mode === undefined || mode === "--notify");
+      const report = await monitor(await prepareCa(process.env));
+      if (mode === "--notify") await notify(report, process.env);
+      console.log(JSON.stringify(report));
+      if (report.status !== "healthy") process.exitCode = 1;
+    }
   } catch { console.error("Monitoring failed or is unconfigured; private service logs and credentials withheld. Do not interpret missing telemetry as healthy."); process.exitCode = 1; }
 }
