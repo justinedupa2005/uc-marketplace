@@ -203,6 +203,9 @@ jobs:
         run: |
           if [ "$OPS_ALERTS_ENABLED" = "1" ]; then
             npm run ops:monitor -- --notify
+          elif [ -z "$OPS_SCHEDULE_RUN_ID" ] && [ -z "$OPS_SCHEDULE_CRON" ]; then
+            echo 'Hosted checks only. Runtime errors and HTTP 5xx require a separate local `npm run ops:monitor:vercel` check.' >> "$GITHUB_STEP_SUMMARY"
+            npm run ops:monitor -- --hosted-only
           else
             npm run ops:monitor
           fi

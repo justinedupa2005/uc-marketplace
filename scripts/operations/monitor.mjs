@@ -40,16 +40,17 @@ export function countsOnly(row, names) {
   return result;
 }
 
-export function vercelIncidents(signals) {
+export function vercelIncidents(signals, scope = "full") {
   const incidents = [];
   if (signals.deployment?.state !== "READY") incidents.push("DEPLOYMENT_NOT_READY");
+  if (scope === "hosted-only") return incidents;
   if (!signals.runtime || signals.runtime.truncated) incidents.push("RUNTIME_COVERAGE_INCOMPLETE");
   else if (signals.runtime.errors || signals.runtime.serverFailures) incidents.push("SERVER_ERRORS");
   return incidents;
 }
 
-export function evaluateSignals(signals, selected = policy.staging) {
-  const incidents = vercelIncidents(signals);
+export function evaluateSignals(signals, selected = policy.staging, scope = "full") {
+  const incidents = vercelIncidents(signals, scope);
   if (!signals.database) incidents.push("DATABASE_UNAVAILABLE");
   else {
     const db = signals.database;
@@ -88,7 +89,7 @@ export async function readLogCounts(env, fetcher = fetch, now = Date.now()) {
   return countsOnly(result.result[0], ["requests", "api_errors", "auth_requests", "auth_failures", "smtp_errors", "database_errors", "storage_errors", "realtime_errors", "reservation_failures"]);
 }
 
-export async function vercelSignals(env, execute = command) {
+export async function vercelSignals(env, execute = command, scope = "full") {
   const selected = registry.staging;
   // Uses an existing CLI login locally or VERCEL_TOKEN in an authorized runner.
   const entry = env.OPS_VERCEL_CLI || path.join(env.APPDATA || "", "npm/node_modules/vercel/dist/vc.js");
@@ -109,6 +110,7 @@ export async function vercelSignals(env, execute = command) {
   const detail = JSON.parse((await execute(process.execPath, [entry, "api", `/v13/deployments/${deployment.id}?${query}`, "--method", "GET", "--raw", "--non-interactive"], { env: childEnv, timeoutMs: 60000 })).toString());
   assert.equal(detail.projectId, selected.vercelProjectId);
   const state = ["READY", "ERROR", "CANCELED", "BUILDING", "QUEUED"].includes(detail.readyState) ? detail.readyState : "unknown";
+  if (scope === "hosted-only") return { deployment: { state } };
   const end = Date.now();
   const failures = {};
   async function logs(kind, filter, field) {
@@ -156,8 +158,10 @@ export async function verifiedBackupFreshness(storage, selected, now = Date.now(
   return backupFreshness([latest], now, selected.backupStaleHours);
 }
 
-export async function monitor(env, adapters = {}) {
+export async function monitor(env, adapters = {}, scope = "full") {
   validateTarget(env);
+  assert.ok(scope === "full" || (scope === "hosted-only" && env.OPS_ALERTS_ENABLED === "0" &&
+    !env.OPS_SCHEDULE_RUN_ID && !env.OPS_SCHEDULE_CRON && env.OPS_OPERATION === "monitor"));
   const signals = { database: null, logs: null, deployment: null, runtime: null, backup: null };
   try {
     const { client } = await (adapters.connect ?? connect)(env);
@@ -165,21 +169,22 @@ export async function monitor(env, adapters = {}) {
     finally { await client.end(); }
   } catch { /* Missing coverage must remain visible. */ }
   try { signals.logs = await (adapters.logs ?? readLogCounts)(env); } catch { /* No raw API body/errors. */ }
-  try { Object.assign(signals, await (adapters.vercel ?? vercelSignals)(env)); } catch { /* No raw runtime logs. */ }
+  try { Object.assign(signals, await (adapters.vercel ?? vercelSignals)(env, command, scope)); } catch { /* No raw runtime logs. */ }
   try {
     const selected = validateBackupPolicy(env), storage = adapters.restic ?? resticClient(env);
     await storage.verify(selected.repositoryId);
     signals.backup = await verifiedBackupFreshness(storage, selected);
   } catch { /* An unconfigured/failed backup is not healthy. */ }
-  const incidents = evaluateSignals(signals);
-  return { version: 1, environment: "staging", sampledAt: new Date().toISOString(), windowMinutes: 15,
-    status: incidents.length ? "attention_required" : "healthy", incidents, signals,
+  const incidents = evaluateSignals(signals, policy.staging, scope);
+  return { version: 1, environment: "staging", scope, sampledAt: new Date().toISOString(), windowMinutes: 15,
+    status: incidents.length ? "attention_required" : scope === "hosted-only" ? "hosted_checks_passed" : "healthy", incidents, signals,
     limits: { realtimeDatabaseConnectionsAreNotClientConnections: true, smtpAcceptanceNotTested: true,
       requestVolumeIsNotUniqueUsers: true, restoreTestNotImplied: true } };
 }
 
 export async function notify(report, env, fetcher = fetch) {
   validateTarget(env);
+  assert.equal(report.scope, "full");
   assert.equal(env.OPS_ALERTS_ENABLED, "1");
   assert.equal(policy.staging.monitoringEnabled, true);
   assert.ok(Array.isArray(report.incidents) && report.incidents.every(code => incidentCodes.includes(code)));
@@ -206,11 +211,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         windowMinutes: 15, incidents, signals }));
       if (incidents.length) process.exitCode = 1;
     } else {
-      assert.ok(mode === undefined || mode === "--notify");
-      const report = await monitor(await prepareCa(process.env));
+      assert.ok(mode === undefined || mode === "--notify" || mode === "--hosted-only");
+      const report = await monitor(await prepareCa(process.env), {}, mode === "--hosted-only" ? "hosted-only" : "full");
       if (mode === "--notify") await notify(report, process.env);
       console.log(JSON.stringify(report));
-      if (report.status !== "healthy") process.exitCode = 1;
+      if (report.incidents.length) process.exitCode = 1;
     }
   } catch { console.error("Monitoring failed or is unconfigured; private service logs and credentials withheld. Do not interpret missing telemetry as healthy."); process.exitCode = 1; }
 }

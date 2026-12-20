@@ -198,10 +198,27 @@ test("monitor distinguishes operational failures, suspicious traffic, capacity a
   const clean = { deployment: { state: "READY" }, runtime: { errors: 0, serverFailures: 0, truncated: false }, database: { connections: 1, max_connections: 100, slow_active_queries: 0, database_bytes: 1, storage_bytes: 1 },
     logs: { requests: 1, auth_requests: 1, auth_failures: 0, api_errors: 0, smtp_errors: 0, database_errors: 0, storage_errors: 0, realtime_errors: 0, reservation_failures: 0 }, backup: { status: "healthy" } };
   assert.deepEqual(evaluateSignals(clean), []);
+  const hosted = { ...clean, runtime: null };
+  assert.deepEqual(evaluateSignals(hosted, selected, "hosted-only"), []);
+  assert.deepEqual(evaluateSignals(hosted), ["RUNTIME_COVERAGE_INCOMPLETE"]);
+  for (const key of ["database", "logs", "deployment", "backup"]) {
+    assert.equal(evaluateSignals({ ...hosted, [key]: null }, selected, "hosted-only").length, 1);
+  }
   const result = evaluateSignals({ ...clean, logs: { ...clean.logs, requests: 10000, auth_requests: 20, auth_failures: 12, smtp_errors: 1, reservation_failures: 1 }, database: { ...clean.database, storage_bytes: 1000000000, connections: 90 } });
   for (const code of ["TRAFFIC_REVIEW", "AUTH_FAILURE_SPIKE", "SMTP_FAILURES", "RESERVATION_FAILURES", "DATABASE_CONNECTION_PRESSURE", "STORAGE_CAPACITY_PRESSURE"]) assert.ok(result.includes(code));
   for (const code of ["DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "RUNTIME_COVERAGE_INCOMPLETE", "BACKUP_NOT_VERIFIED_FRESH"]) assert.ok(evaluateSignals({}).includes(code));
   assert.ok(evaluateSignals({ ...clean, runtime: { truncated: true } }).includes("RUNTIME_COVERAGE_INCOMPLETE"));
+});
+test("hosted-only checks reject scheduled and alerting runs", async () => {
+  const manual = { ...env, OPS_OPERATION: "monitor", OPS_ALERTS_ENABLED: "0" };
+  for (const extra of [{ OPS_ALERTS_ENABLED: "1" }, { OPS_SCHEDULE_RUN_ID: "123" }, { OPS_SCHEDULE_CRON: "*/15 * * * *" }]) {
+    await assert.rejects(monitor({ ...manual, ...extra }, {}, "hosted-only"));
+  }
+  const failed = async () => { throw new Error("unavailable"); };
+  const report = await monitor(manual, { connect: failed, logs: failed, vercel: failed }, "hosted-only");
+  assert.equal(report.status, "attention_required");
+  assert.equal(report.scope, "hosted-only");
+  assert.deepEqual(report.incidents, ["DEPLOYMENT_NOT_READY", "DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "BACKUP_NOT_VERIFIED_FRESH"]);
 });
 test("local Vercel coverage cannot substitute for full staging health", () => {
   const deployment = { state: "READY" };

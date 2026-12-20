@@ -103,7 +103,14 @@ Vercel CLI login or inject `OPS_VERCEL_TOKEN` privately, with `OPS_VERCEL_CLI`
 pointing to the reviewed CLI entry when not using the local installation.
 The approved backup repository credentials allow freshness verification.
 
-### Local staging runtime check
+### Two-part manual staging check
+
+With alerts disabled, a manual GitHub `monitor` checks the database, Supabase
+logs, protected deployment readiness and backup freshness. Its success status
+is `hosted_checks_passed` with `scope: hosted-only`. The runtime field is null by
+design. Run the local command below alongside the hosted job and review both
+timestamps and results. Scheduled, notification and default CLI checks retain
+the full runtime requirement. Neither half alone certifies full health.
 
 If the staging project token can read the deployment but both events queries
 return HTTP 403, keep the token scoped to staging. Use the operator's existing
