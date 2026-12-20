@@ -103,6 +103,32 @@ Vercel CLI login or inject `OPS_VERCEL_TOKEN` privately, with `OPS_VERCEL_CLI`
 pointing to the reviewed CLI entry when not using the local installation.
 The approved backup repository credentials allow freshness verification.
 
+### Two-part manual staging check
+
+With alerts disabled, a manual GitHub `monitor` checks the database, Supabase
+logs, protected deployment readiness and backup freshness. Its success status
+is `hosted_checks_passed` with `scope: hosted-only`. The runtime field is null by
+design. Run the local command below alongside the hosted job and review both
+timestamps and results. Scheduled, notification and default CLI checks retain
+the full runtime requirement. Neither half alone certifies full health.
+
+If the staging project token can read the deployment but both events queries
+return HTTP 403, keep the token scoped to staging. Use the operator's existing
+Vercel CLI login on a trusted machine. From the repository root, install the
+pinned CLI once and run the check:
+
+```sh
+npm install --prefix .qa/operations/vercel --no-save --ignore-scripts --no-audit --no-fund vercel@69.6.0
+npm run ops:monitor:vercel
+```
+
+Leave `OPS_VERCEL_TOKEN` unset. The command checks the protected staging
+deployment and the last 15 minutes of runtime errors and HTTP 5xx responses.
+It prints only the Vercel result and sends no alerts. Its exit code applies
+only to that window and scope. A local pass cannot clear a missing signal in
+GitHub or authorize scheduled monitoring. Keep recurring monitoring disabled
+until the protected monitor has complete coverage.
+
 The monitor checks:
 
 | Signal | Observation / initial threshold |

@@ -23,6 +23,7 @@
     "ops:retention:plan": "node scripts/operations/backup.mjs retention-plan",
     "ops:retention:apply": "node scripts/operations/backup.mjs retention-apply",
     "ops:monitor": "node scripts/operations/monitor.mjs",
+    "ops:monitor:vercel": "node scripts/operations/monitor.mjs --local-vercel",
     "ops:alerts:test": "node scripts/operations/alert-test.mjs",
     "ops:drill": "node scripts/operations/drill.mjs",
     "ops:drill:storage": "node scripts/operations/storage-drill.mjs",
