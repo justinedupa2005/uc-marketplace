@@ -7,7 +7,7 @@ import { validateTarget, validateBackupPolicy, validateObject, expiredSnapshots,
 import { controlledEnvironment, command } from "../scripts/operations/process.mjs";
 import { storagePack, decodeStoragePack, boundedBody, validateBuckets } from "../scripts/operations/storage.mjs";
 import { resticClient } from "../scripts/operations/restic.mjs";
-import { countsOnly, evaluateSignals, readLogCounts, verifiedBackupFreshness, monitor } from "../scripts/operations/monitor.mjs";
+import { countsOnly, evaluateSignals, logSummary, readLogCounts, verifiedBackupFreshness, monitor } from "../scripts/operations/monitor.mjs";
 import { validateExportedSnapshot, publicationRestoreSql } from "../scripts/operations/database.mjs";
 import { validateServiceKey, capture } from "../scripts/operations/backup.mjs";
 
@@ -202,6 +202,17 @@ test("monitor distinguishes operational failures, suspicious traffic, capacity a
   for (const code of ["TRAFFIC_REVIEW", "AUTH_FAILURE_SPIKE", "SMTP_FAILURES", "RESERVATION_FAILURES", "DATABASE_CONNECTION_PRESSURE", "STORAGE_CAPACITY_PRESSURE"]) assert.ok(result.includes(code));
   for (const code of ["DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "RUNTIME_COVERAGE_INCOMPLETE", "BACKUP_NOT_VERIFIED_FRESH"]) assert.ok(evaluateSignals({}).includes(code));
   assert.ok(evaluateSignals({ ...clean, runtime: { truncated: true } }).includes("RUNTIME_COVERAGE_INCOMPLETE"));
+});
+test("Vercel log summaries distinguish empty, filtered, capped and unavailable coverage", () => {
+  const sample = (n, extra = {}) => '{}\n'.repeat(n) + JSON.stringify({ type: "summary", recordsReturned: n,
+    pagination: { hasMore: false }, excludedIntervals: [], ...extra });
+  assert.deepEqual(logSummary(sample(0)), { count: 0, truncated: false });
+  assert.deepEqual(logSummary(sample(2)), { count: 2, truncated: false });
+  assert.ok(logSummary(sample(1000)).truncated);
+  assert.ok(logSummary(sample(1, { pagination: { hasMore: true } })).truncated);
+  assert.ok(logSummary(sample(0, { excludedIntervals: [{}] })).truncated);
+  assert.throws(() => logSummary(""));
+  assert.throws(() => logSummary(sample(0, { recordsReturned: 1 })));
 });
 test("Supabase log collector queries fixed aggregate counts in a bounded window without exporting user records", async () => {
   let requested;

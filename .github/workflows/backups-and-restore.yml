@@ -192,7 +192,7 @@ jobs:
       - run: npm ci
       - run: npm run ops:install-restic
       - name: Install the pinned operator-only Vercel CLI before any credentials
-        run: npm install --prefix .qa/operations/vercel --no-save --ignore-scripts --no-audit --no-fund vercel@50.14.0
+        run: npm install --prefix .qa/operations/vercel --no-save --ignore-scripts --no-audit --no-fund vercel@69.6.0
       - name: Recheck current dependency evidence after protected review
         run: npm run qa:dependencies
       - name: Recheck exact source before accessing monitoring credentials
@@ -214,7 +214,7 @@ jobs:
           OPS_DATABASE_URL: ${{ secrets.OPS_DATABASE_URL }}
           OPS_MANAGEMENT_TOKEN: ${{ secrets.OPS_MANAGEMENT_TOKEN }}
           OPS_VERCEL_TOKEN: ${{ secrets.OPS_VERCEL_TOKEN }}
-          OPS_VERCEL_CLI: ${{ github.workspace }}/.qa/operations/vercel/node_modules/vercel/dist/index.js
+          OPS_VERCEL_CLI: ${{ github.workspace }}/.qa/operations/vercel/node_modules/vercel/dist/vc.js
           OPS_RESTIC_BINARY: ${{ github.workspace }}/.qa/tools/restic-0.19.1/restic
           RESTIC_REPOSITORY: ${{ vars.STAGING_BACKUP_REPOSITORY }}
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}

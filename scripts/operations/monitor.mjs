@@ -86,13 +86,16 @@ export async function readLogCounts(env, fetcher = fetch, now = Date.now()) {
 export async function vercelSignals(env, execute = command) {
   const selected = registry.staging;
   // Uses an existing CLI login locally or VERCEL_TOKEN in an authorized runner.
-  const entry = env.OPS_VERCEL_CLI || path.join(env.APPDATA || "", "npm/node_modules/vercel/dist/index.js");
+  const entry = env.OPS_VERCEL_CLI || path.join(env.APPDATA || "", "npm/node_modules/vercel/dist/vc.js");
   assert.ok(path.isAbsolute(entry));
   const pins = JSON.parse(await readFile(new URL("../../config/operations-tools.json", import.meta.url), "utf8"));
   const installed = JSON.parse(await readFile(path.resolve(path.dirname(entry), "..", "package.json"), "utf8"));
   assert.equal(installed.name, "vercel"); assert.equal(installed.version, pins.vercelVersion);
   const childEnv = Object.fromEntries(Object.entries(controlledEnvironment(env)).filter(([key]) => !/^(OPS_|AWS_|RESTIC_)/.test(key)));
   if (env.OPS_VERCEL_TOKEN) childEnv.VERCEL_TOKEN = env.OPS_VERCEL_TOKEN;
+  childEnv.VERCEL_ORG_ID = selected.vercelTeamId;
+  childEnv.VERCEL_PROJECT_ID = selected.vercelProjectId;
+  childEnv.VERCEL_TELEMETRY_DISABLED = "1";
   const query = `teamId=${selected.vercelTeamId}`;
   const project = JSON.parse((await execute(process.execPath, [entry, "api", `/v9/projects/${selected.vercelProjectId}?${query}`, "--method", "GET", "--raw", "--non-interactive"], { env: childEnv, timeoutMs: 60000 })).toString());
   assert.equal(project.id, selected.vercelProjectId); assert.equal(project.ssoProtection?.deploymentType, "all");
@@ -100,11 +103,30 @@ export async function vercelSignals(env, execute = command) {
   assert.match(deployment?.id ?? "", /^dpl_[A-Za-z0-9]+$/);
   const detail = JSON.parse((await execute(process.execPath, [entry, "api", `/v13/deployments/${deployment.id}?${query}`, "--method", "GET", "--raw", "--non-interactive"], { env: childEnv, timeoutMs: 60000 })).toString());
   assert.equal(detail.projectId, selected.vercelProjectId);
-  const raw = await execute(process.execPath, [entry, "logs", deployment.id, "--project", selected.vercelProjectId, "--no-follow", "--no-branch", "--json", "--since", "15m", "--limit", "1000", "--non-interactive"], { env: childEnv, timeoutMs: 60000, maxBytes: 8000000 });
-  const events = raw.toString().trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
-  return { deployment: { state: ["READY", "ERROR", "CANCELED", "BUILDING", "QUEUED"].includes(detail.readyState) ? detail.readyState : "unknown" },
-    runtime: { entries: events.length, truncated: events.length >= 1000, errors: events.filter(event => ["error", "fatal"].includes(event.level)).length,
-      serverFailures: events.filter(event => Number(event.statusCode ?? event.status) >= 500).length } };
+  const state = ["READY", "ERROR", "CANCELED", "BUILDING", "QUEUED"].includes(detail.readyState) ? detail.readyState : "unknown";
+  try {
+    const end = Date.now();
+    const logs = (kind, filter, field) => execute(process.execPath, [entry, "logs", kind, "--deployment", deployment.id,
+      "--project", selected.vercelProjectId, "--query", filter, "--fields", field, "--json",
+      "--since", new Date(end - 900000).toISOString(), "--until", new Date(end).toISOString(),
+      "--limit", "1000", "--non-interactive"], { env: childEnv, timeoutMs: 60000 });
+    const errors = logSummary(await logs("runtime", "level:error OR level:fatal", "level"));
+    const failures = logSummary(await logs("requests", "httpStatus >= 500", "httpStatus"));
+    return { deployment: { state }, runtime: { errors: errors.count, serverFailures: failures.count,
+      truncated: errors.truncated || failures.truncated } };
+  } catch {
+    // A failed log query must not discard the verified deployment state.
+    return { deployment: { state }, runtime: null };
+  }
+}
+
+export function logSummary(raw) {
+  const lines = raw.toString().trim().split(/\r?\n/);
+  const summary = JSON.parse(lines.pop());
+  assert.equal(summary.type, "summary");
+  assert.equal(summary.recordsReturned, lines.length);
+  assert.ok(Array.isArray(summary.excludedIntervals));
+  return { count: lines.length, truncated: lines.length >= 1000 || summary.pagination?.hasMore !== false || summary.excludedIntervals.length > 0 };
 }
 
 export async function verifiedBackupFreshness(storage, selected, now = Date.now()) {

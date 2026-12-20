@@ -55,9 +55,10 @@ operations and a guarded 15-minute monitoring trigger. Configure operator-only
 `OPS_BREVO_API_KEY` in `staging-operations` (`OPS_ALERT_WEBHOOK_URL` is only for a
 separately approved generic webhook alternative). Never copy a broad personal
 management credential into CI merely because it works locally. The pinned
-Vercel 50.14.0 operator CLI installs before secrets and receives only its own
-credential, not database, Storage or repository secrets. Missing telemetry fails
-visibly rather than passing as healthy.
+Vercel 69.6.0 operator CLI installs before secrets and receives only its own
+credential through `VERCEL_TOKEN`. Version 50.14.0 checked for a saved login
+before reading this variable on fresh runners. Rotate both monitoring tokens
+before expiry and verify them with a protected manual run.
 
 ### Selected Brevo transport
 
@@ -107,7 +108,7 @@ The monitor checks:
 | Signal | Observation / initial threshold |
 | --- | --- |
 | Deployment | Registered protected Vercel project; canonical artifact must be READY |
-| Runtime | Last 15 minutes; errors and HTTP 5xx; a 1,000-entry capped sample is incomplete, not healthy |
+| Runtime | Separate 15-minute counts for runtime errors and HTTP 5xx responses. Missing summaries, excluded intervals, pagination or 1,000 matches in either query fail coverage. |
 | Database | Connectivity, database bytes, connections/max, active queries older than 30 seconds, cumulative deadlocks |
 | Capacity | Review at 80% of configured database/Storage budgets; initial conservative budgets are 500 MB / 1 GB |
 | Authentication | At least 20 requests, 10 failures and 20% failure ratio in 15 minutes triggers review |
