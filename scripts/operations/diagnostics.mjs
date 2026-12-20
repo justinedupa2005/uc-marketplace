@@ -1,3 +1,12 @@
+// Only return fixed categories and the status of the actual events request.
+// The CLI can make unrelated account requests during initialization.
+export function vercelLogFailure(stderr) {
+  const request = /#(\d+) → POST https:\/\/api\.vercel\.com\/v1\/observability\/events(?:\?|\s|$)/.exec(stderr);
+  const response = request && [...stderr.matchAll(/#(\d+) ← ([1-5]\d\d)\b/g)].find(match => match[1] === request[1]);
+  const reason = /"reason"\s*:\s*"(invalid_arguments|plan_upgrade_required|forbidden|unauthorized|not_authorized|rate_limited|not_found|authentication_required|permission_denied|api_error|network_error)"/.exec(stderr);
+  return { reason: reason?.[1] ?? "cli_failed", eventsHttpStatus: response ? Number(response[2]) : null };
+}
+
 const b2Codes = new Set([
   "B2_ENDPOINT_REQUIRED", "B2_ENDPOINT_INVALID", "B2_BUCKET_NAME_INVALID", "B2_ENDPOINT_ACCOUNT_MISMATCH", "B2_ACCOUNT_INVALID", "B2_TOKEN_INVALID",
   "B2_SINGLE_BUCKET_KEY_REQUIRED", "B2_BUCKET_KEY_MISMATCH", "B2_RESTIC_CAPABILITIES_REQUIRED", "B2_ADMINISTRATIVE_KEY_REFUSED", "B2_BUCKET_ACCOUNT_MISMATCH",
