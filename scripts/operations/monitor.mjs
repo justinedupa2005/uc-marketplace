@@ -104,20 +104,24 @@ export async function vercelSignals(env, execute = command) {
   const detail = JSON.parse((await execute(process.execPath, [entry, "api", `/v13/deployments/${deployment.id}?${query}`, "--method", "GET", "--raw", "--non-interactive"], { env: childEnv, timeoutMs: 60000 })).toString());
   assert.equal(detail.projectId, selected.vercelProjectId);
   const state = ["READY", "ERROR", "CANCELED", "BUILDING", "QUEUED"].includes(detail.readyState) ? detail.readyState : "unknown";
-  try {
-    const end = Date.now();
-    const logs = (kind, filter, field) => execute(process.execPath, [entry, "logs", kind, "--deployment", deployment.id,
+  const end = Date.now();
+  const failures = {};
+  async function logs(kind, filter, field) {
+    try {
+      return logSummary(await execute(process.execPath, [entry, "logs", kind, "--deployment", deployment.id,
       "--project", selected.vercelProjectId, "--query", filter, "--fields", field, "--json",
       "--since", new Date(end - 900000).toISOString(), "--until", new Date(end).toISOString(),
-      "--limit", "1000", "--non-interactive"], { env: childEnv, timeoutMs: 60000 });
-    const errors = logSummary(await logs("runtime", "level:error OR level:fatal", "level"));
-    const failures = logSummary(await logs("requests", "httpStatus >= 500", "httpStatus"));
-    return { deployment: { state }, runtime: { errors: errors.count, serverFailures: failures.count,
-      truncated: errors.truncated || failures.truncated } };
-  } catch {
-    // A failed log query must not discard the verified deployment state.
-    return { deployment: { state }, runtime: null };
+      "--limit", "1000", "--non-interactive", "--debug"], { env: childEnv, timeoutMs: 60000, vercelDiagnostics: true }));
+    } catch (error) {
+      failures[kind] = error.vercelFailure ?? { reason: "invalid_summary" };
+      return null;
+    }
   }
+  const errors = await logs("runtime", "level:error OR level:fatal", "level");
+  const requests = await logs("requests", "httpStatus >= 500", "httpStatus");
+  if (!errors || !requests) return { deployment: { state }, runtime: null, runtimeFailures: failures };
+  return { deployment: { state }, runtime: { errors: errors.count, serverFailures: requests.count,
+    truncated: errors.truncated || requests.truncated } };
 }
 
 export function logSummary(raw) {

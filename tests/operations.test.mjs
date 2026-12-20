@@ -203,6 +203,21 @@ test("monitor distinguishes operational failures, suspicious traffic, capacity a
   for (const code of ["DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "RUNTIME_COVERAGE_INCOMPLETE", "BACKUP_NOT_VERIFIED_FRESH"]) assert.ok(evaluateSignals({}).includes(code));
   assert.ok(evaluateSignals({ ...clean, runtime: { truncated: true } }).includes("RUNTIME_COVERAGE_INCOMPLETE"));
 });
+test("Vercel failures report only the event response and allowlisted reasons", async () => {
+  const failure = async stderr => assert.rejects(command(process.execPath,
+    ["-e", "process.stderr.write(process.argv[1]);process.exitCode=1", stderr], { vercelDiagnostics: true }), error => {
+    assert.ok(!JSON.stringify(error).includes("PRIVATE"));
+    assert.equal(error.vercelFailure.eventsHttpStatus, 403);
+    assert.equal(error.vercelFailure.reason, "forbidden");
+    return true;
+  });
+  await failure('#1 ← 401 Unauthorized\n#4 → POST https://api.vercel.com/v1/observability/events?teamId=PRIVATE\n#4 ← 403 Forbidden\n{"reason":"forbidden","message":"PRIVATE"}');
+  await assert.rejects(command(process.execPath, ["-e", 'console.error(JSON.stringify({reason:"PRIVATE"}));process.exitCode=1'],
+    { vercelDiagnostics: true }), error => {
+    assert.deepEqual(error.vercelFailure, { reason: "cli_failed", eventsHttpStatus: null });
+    return true;
+  });
+});
 test("Vercel log summaries distinguish empty, filtered, capped and unavailable coverage", () => {
   const sample = (n, extra = {}) => '{}\n'.repeat(n) + JSON.stringify({ type: "summary", recordsReturned: n,
     pagination: { hasMore: false }, excludedIntervals: [], ...extra });
