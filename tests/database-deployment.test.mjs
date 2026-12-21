@@ -39,7 +39,7 @@ test("fresh migration replay produces a complete schema/security contract", { ti
     assert.equal(rows.find((grant) => grant.kind === "function-grant" && grant.identity === `${row.identity}:authenticated`)?.definition, true);
   }
 });
-test("staging database sessions pin project, database, verified TLS and session pooling", () => {
+test("staging database sessions pin project, database, verified TLS and session pooling", async () => {
   const database = new URL("postgresql://aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres?sslmode=require");
   database.username = `postgres.${staging.supabaseProjectRef}`;
   database.password = "test-password";
@@ -49,6 +49,15 @@ test("staging database sessions pin project, database, verified TLS and session 
   assert.equal(options.ssl.rejectUnauthorized, true);
   assert.equal(options.ssl.ca, "public-test-certificate");
   assert.ok(!Object.hasOwn(options, "connectionString"));
+  const temporary = database.href.replace("postgres.", "cli_login_postgres.");
+  const cli = stagingPoolOptions({ ...env, STAGING_DATABASE_URL: temporary }).options;
+  assert.equal(cli.user, `cli_login_postgres.${staging.supabaseProjectRef}`);
+  assert.equal(cli.idleTimeoutMillis, 0);
+  assert.equal(await cli.onConnect({ query: async (sql) => sql }), "set role postgres");
+  assert.equal(options.onConnect, undefined);
+  for (const value of [temporary.replace(staging.supabaseProjectRef, "anotherproject"), temporary.replace("cli_login_postgres.", "other.")]) {
+    assert.throws(() => stagingPoolOptions({ ...env, STAGING_DATABASE_URL: value }));
+  }
   for (const value of [env.STAGING_DATABASE_URL.replace(staging.supabaseProjectRef, "production"),
     env.STAGING_DATABASE_URL.replace(":5432", ":6543"), env.STAGING_DATABASE_URL.replace("/postgres?", "/another?"),
     env.STAGING_DATABASE_URL + "&host=db.production.supabase.co"]) assert.throws(() => stagingPoolOptions({ ...env, STAGING_DATABASE_URL: value }));

@@ -412,7 +412,9 @@ test("isolated verification, buyer/seller transaction, persistence, privacy, and
 
     await test.step("favorite persists; private listing and student reports reach only moderators", async () => {
       await buyer.page.getByRole("button", { name: `Save ${title} to favorites`, exact: true }).click();
-      await expect(buyer.page.getByRole("button", { name: `Remove ${title} from favorites`, exact: true })).toHaveAttribute("aria-pressed", "true");
+      const saved = buyer.page.getByRole("button", { name: `Remove ${title} from favorites`, exact: true });
+      await expect(saved).toBeEnabled();
+      await expect(saved).toHaveAttribute("aria-pressed", "true");
       await buyer.page.goto("/favorites");
       await buyer.page.reload();
       await expect(buyer.page.getByRole("link", { name: title, exact: true })).toBeVisible();

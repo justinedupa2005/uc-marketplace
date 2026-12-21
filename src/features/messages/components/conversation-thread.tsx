@@ -455,9 +455,7 @@ export function ConversationThread({
                         >
                           <MessageTime value={message.createdAt} />
                           {isMine && (
-                            <span aria-label={message.readAt ? "Read" : "Sent"}>
-                              {message.readAt ? "Read" : "Sent"}
-                            </span>
+                            <span>{message.readAt ? "Read" : "Sent"}</span>
                           )}
                         </div>
                       </div>

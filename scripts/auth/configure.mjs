@@ -54,8 +54,10 @@ export async function authTemplates(mode) {
   if (!["staging", "production"].includes(mode)
     || !/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,63}$/.test(contact.supportEmail)) throw new Error("Approved support contact required.");
   const result = {};
+  const stagingFiles = { confirmation: "confirmation.html", recovery: "recovery-staging.html" };
   for (const [purpose, filename] of Object.entries(templateFiles)) {
-    const content = await readFile(path.join(root, "supabase/templates", mode === "staging" && purpose === "confirmation" ? "confirmation.html" : filename), "utf8");
+    const file = mode === "staging" ? stagingFiles[purpose] ?? filename : filename;
+    const content = await readFile(path.join(root, "supabase/templates", file), "utf8");
     if (!content.includes(`mailto:${contact.supportEmail}`) || !content.includes("UC Online Shop")
       || /__SUPPORT_EMAIL__|{{\s*\.Data|<script\b|<img\b/i.test(content)) throw new Error("Auth template requires review.");
     result[`mailer_subjects_${purpose}`] = subjects[purpose];

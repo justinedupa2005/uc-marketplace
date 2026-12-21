@@ -20,7 +20,20 @@ export function RegisterForm() {
   );
 
   return (
-    <form action={formAction} className="mt-7 space-y-4">
+    <form
+      action={formAction}
+      className="mt-7 space-y-4"
+      onInvalid={(event) => {
+        const field = event.currentTarget.querySelector(":invalid");
+        if (!field || field !== event.target) return;
+        // Native validation can scroll the field's label above the viewport.
+        requestAnimationFrame(() => {
+          if (document.activeElement === field && field.getBoundingClientRect().top < 40) {
+            field.scrollIntoView({ block: "center" });
+          }
+        });
+      }}
+    >
       <label className="block" htmlFor="fullName">
         <span className="mb-2 block text-sm font-semibold">Full name</span>
         <input

@@ -145,6 +145,28 @@ for (const width of [375, 390, 430, 1280, 1440, 1920]) {
   });
 }
 
+test("account pages reflow with doubled text at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const route of ["/login", "/register", "/register/check-email", "/register/resend-confirmation", "/forgot-password", "/reset-password?error=invalid"]) {
+    await page.goto(route);
+    await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, route).toBeLessThanOrEqual(1);
+  }
+});
+
+test("registration validation keeps the first invalid field and its label visible", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/register");
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  const field = page.getByRole("textbox", { name: "Full name" });
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Full name", { exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test("login controls support keyboard and password visibility without submitting", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

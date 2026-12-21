@@ -54,6 +54,11 @@ test("branded templates use typed application callbacks and approved support wit
   assert.match(production.mailer_templates_email_change_content, /type=email_change/);
   assert.match(staging.mailer_templates_confirmation_content, /{{ \.Token }}/);
   assert.doesNotMatch(staging.mailer_templates_confirmation_content, /TokenHash/);
+  const reset = staging.mailer_templates_recovery_content;
+  assert.match(reset, />{{ \.SiteURL }}\/auth\/recovery\?token_hash={{ \.TokenHash }}&amp;type=recovery<\/p>/);
+  assert.equal(reset.match(/{{ \.TokenHash }}/g)?.length, 1);
+  assert.doesNotMatch(reset, /href\s*=\s*["'](?!mailto:)/i);
+  assert.match(production.mailer_templates_recovery_content, /href="{{ \.SiteURL }}\/auth\/recovery\?/);
   for (const [name, value] of Object.entries(production)) {
     assert.match(value, /UC Online Shop/);
     if (name.endsWith("_content")) {
