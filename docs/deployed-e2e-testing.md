@@ -141,6 +141,14 @@ No page overflowed horizontally. The first invalid registration field and
 its label remained visible in all eight configurations. These checks cover
 emulation and reflow only. Confirm the fix again after deployment.
 
+A follow-up check with the root font size doubled exposed horizontal
+overflow on login, forgot password and the invalid reset page. After the
+layout fix, all 42 local Chromium tests passed. The six account pages
+(including resend confirmation) passed 36 additional axe and overflow
+checks with doubled text across Chromium and WebKit in portrait, landscape
+and at 320 CSS pixels. This simulates enlarged text. Check real device
+zoom and on-screen keyboard behavior separately.
+
 Keep staging email settings unchanged until the owner resumes SMTP work. Do not
 disable confirmation or open signup as a workaround. Once delivery is authorized
 and configured, use consenting addresses, bounded sends and exact staging
@@ -259,7 +267,8 @@ items manually before sign-off.
 
 - Check contrast on marketplace, sell and reservation pages in desktop and
   touch layouts, on desktop favorites and on marketplace at 640 × 450.
-- Check the conversation page for prohibited ARIA attributes in both layouts.
+- Recheck the conversation page in both layouts after deployment. The local
+  change removes the redundant accessible name on the plain Sent/Read span.
 - Inspect the three small button occurrences. The report counts occurrences
   across scans and does not identify individual controls.
 

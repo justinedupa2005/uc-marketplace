@@ -24,3 +24,22 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Reserve room for enlarged text on narrow account screens. */
+@media (max-width: 32rem) {
+  .account-page {
+    padding-inline: min(1.25rem, 4vw);
+    overflow-wrap: anywhere;
+  }
+
+  .account-page > section {
+    padding-inline: min(1.5rem, 5vw);
+  }
+
+  .account-page :is(a, button).w-full {
+    height: auto;
+    min-height: 3rem;
+    padding: 0.5rem min(1rem, 3vw);
+    text-align: center;
+  }
+}
