@@ -24,8 +24,14 @@ export function stagingPoolOptions(env, ca) {
   assert.ok(!target.port || target.port === "5432", "Use a session connection, not the transaction pooler.");
   // Do not pass connectionString: its sslmode option must not override verified
   // certificate validation. Credentials never enter arguments, files or output.
+  const user = decodeURIComponent(target.username);
+  // Supabase's temporary CLI login is a NOINHERIT member of postgres.
+  // Keep established QA sessions available for cleanup after the login expires.
+  const cliSession = user === `cli_login_postgres.${staging.supabaseProjectRef}`
+    ? { onConnect: (client) => client.query("set role postgres"), idleTimeoutMillis: 0 }
+    : {};
   return { config, options: { host: target.hostname, port: 5432, database: "postgres",
-    user: decodeURIComponent(target.username), password: decodeURIComponent(target.password),
+    user, password: decodeURIComponent(target.password), ...cliSession,
     ssl: { rejectUnauthorized: true, ...(ca ? { ca } : {}) }, max: 6, connectionTimeoutMillis: 15_000,
     query_timeout: 30_000, statement_timeout: 30_000, application_name: "ucmarketplace-owned-staging-acceptance" } };
 }

@@ -22,6 +22,13 @@ The database must use the staging session connection (5432), with verified TLS
 and the pinned provider CA. Do not use production keys, a production database,
 or a transaction pooler.
 
+The session pooler accepts the registered project's `postgres` login or
+Supabase's temporary `cli_login_postgres` login for that same project.
+For the latter, use a fresh temporary password immediately before the run.
+The runner selects the granted `postgres` role on connection and keeps
+sessions open through cleanup. A failed connection now stops the run before
+any temporary hosting access or accounts are created.
+
 After loading those variables privately, pipe only non-secret deployment
 metadata in PowerShell (replace these placeholders with the actual deployed
 application commit and deployment ID, not the current test-tool commit):
@@ -118,12 +125,21 @@ Use synthetic product data and no real school-ID photograph in test artifacts.
 
 | Gate | Required evidence | Current status |
 | --- | --- | --- |
-| Hosted registration | Consenting personal inbox; confirm once; reused/expired link denied; pending access only | Deferred with SMTP |
-| Hosted recovery | Known/unknown address same UI; reset delivered; password updates; old password and reused/expired links denied | Deferred with SMTP |
+| Hosted registration | Consenting personal inbox; confirm once; reused/expired code denied; pending access only | Partial (2026-12-20). Gmail delivered the code, confirmation succeeded and login reached student verification. Staging rejected the used code after expiry. Replay before expiry and expiry of an unused code remain separate checks. |
+| Hosted recovery | Known/unknown address same UI; reset delivered; password updates; old password and reused/expired links denied | Passed on staging in Gmail (2026-12-20). Known and unknown addresses showed the same message. Password change, old-password rejection and new login passed. After Brevo rewrote the original link, the staging text template delivered two direct addresses. The first reset succeeded and reuse failed. The second was left unused past 60 seconds and rejected without an update form. Production delivery remains unverified. |
 | Android device | Real Chrome: navigation, upload picker, chat, filters, reservation, validation, landscape/portrait and zoom | Not run |
 | iOS device | Real Safari: same scenarios; keyboard does not hide chat/form controls | Not run |
 | Screen reader | NVDA or VoiceOver labels, headings, landmarks, live chat/feedback, dialog focus and error announcements | Not run |
-| Manual visual review | Focus visibility, keyboard-only completion, contrast over images, touch targets and text zoom at 200% | Not run |
+| Manual visual review | Focus visibility, keyboard-only completion, contrast over images, touch targets and text zoom at 200% | Partial. Hosted login keyboard navigation and password toggle passed at 320 CSS pixels. Blank registration scrolled the first label offscreen. Local fix verified below. Marketplace review and actual text zoom remain open. |
+
+On 2026-12-21 the local build passed 41 Chromium tests. Playwright also
+checked login, registration, code entry, forgot password and the invalid
+reset page in Chromium and WebKit using Pixel 7 and iPhone 15 portrait and
+landscape profiles, plus 320 × 568 and 640 × 450 viewports in each engine.
+All 40 axe scans reported zero violations and zero incomplete rules.
+No page overflowed horizontally. The first invalid registration field and
+its label remained visible in all eight configurations. These checks cover
+emulation and reflow only. Confirm the fix again after deployment.
 
 Keep staging email settings unchanged until the owner resumes SMTP work. Do not
 disable confirmation or open signup as a workaround. Once delivery is authorized
@@ -224,3 +240,28 @@ Real inbox registration/recovery, physical Android/iOS, screen-reader use and
 manual visual/keyboard/zoom acceptance still require authorized human testing.
 This is a passing automated staging result, **not complete Step 8 or production
 release approval**. This evidence-only follow-up does not redeploy the app.
+
+## Staging rerun on 2026-12-21
+
+All 11 automated phases passed against deployed commit `cdf860a` using the
+local runner based on `c6a8573` with uncommitted changes. The runner now waits
+for the Favorites button to become enabled after saving and removing a listing.
+The hosted application did not include the local registration focus fix.
+
+The run completed 328 browser checks, 253 API checks, three concurrency
+scenarios and four realtime scenarios. Browser, hydration, server and
+cross-environment failure counts were zero. The runner revoked temporary
+hosting access and cleaned up its fixtures. A separate database check found
+zero temporary accounts, hosted test listings or temporary verifications.
+
+All 16 axe scans returned zero confirmed violations. Review the following
+items manually before sign-off.
+
+- Check contrast on marketplace, sell and reservation pages in desktop and
+  touch layouts, on desktop favorites and on marketplace at 640 × 450.
+- Check the conversation page for prohibited ARIA attributes in both layouts.
+- Inspect the three small button occurrences. The report counts occurrences
+  across scans and does not identify individual controls.
+
+Physical Android and iOS, screen-reader and actual text zoom checks remain
+open. See the manual checklist above for the separate inbox results.

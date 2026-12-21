@@ -69,6 +69,7 @@ test("stale deployed source and failed revocation never become passing evidence"
 });
 test("deployed suite keeps local browser guards intact and uses owned cleanup, TLS and security matrices", async () => {
   const runner = await readFile(new URL("../scripts/staging/e2e.mjs", import.meta.url), "utf8");
+  assert.match(runner, /await pool\.query\("select 1"\)[\s\S]+await withStagingBypass\([\s\S]+await provisionAccounts\(/);
   for (const contract of ["verifyStagingProject(api)", "stagingPoolOptions", "getStagingCa()", "cleanupFixtures(context)", "runApiChecks(context)", "runConcurrencyChecks(context)", "runRealtimeChecks(context)", "auth.disable_signup, true", "smtp.example.invalid"]) assert.ok(runner.includes(contract));
   const helper = await readFile(new URL("../tests/e2e/qa-helpers.ts", import.meta.url), "utf8");
   assert.ok(helper.includes("hosted-project mutations are not supported"));
@@ -76,6 +77,7 @@ test("deployed suite keeps local browser guards intact and uses owned cleanup, T
 
 test("hosted browser contracts match actual review triggers, successful logout notices and streamed waits", async () => {
   const source = await readFile(new URL("../scripts/staging/e2e-browser.mjs", import.meta.url), "utf8");
+  assert.match(source, /await save\.click\(\)[\s\S]+expect\(remove\)\.toBeEnabled\(\)[\s\S]+await visit\(buyer\.page, "\/favorites"\)/);
   assert.ok(source.includes('moderate(admin.page, "Reject", "Reject verification"'));
   assert.ok(source.includes('trigger === "Reject" ? "Reject verification"'));
   assert.ok(source.includes('url.pathname === "/login"'));

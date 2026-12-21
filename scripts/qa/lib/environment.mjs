@@ -95,7 +95,8 @@ export function validateQaEnvironment(env, { requireDatabase = false, requireLoc
       // identifier in the login, or its dedicated database host.
       const ref = env.QA_ALLOWED_PROJECT_REF;
       const dedicated = database.hostname === `db.${ref}.supabase.co`;
-      const pooler = database.hostname.endsWith(".pooler.supabase.com") && decodeURIComponent(database.username) === `postgres.${ref}`;
+      const pooler = database.hostname.endsWith(".pooler.supabase.com")
+        && [`postgres.${ref}`, `cli_login_postgres.${ref}`].includes(decodeURIComponent(database.username));
       if ((!dedicated && !pooler) || database.searchParams.get("sslmode") !== "require") {
         throw new Error("Remote QA database must match the allowed project and require TLS.");
       }

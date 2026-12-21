@@ -51,6 +51,8 @@ async function main() {
     const { config, options } = stagingPoolOptions(process.env, await getStagingCa());
     pool = new pg.Pool(options); pool.on("error", () => { evidence.failures.server++; controller.abort(); });
     context = createFixtureContext(config, pool); evidence.runId = context.runId;
+    // Catch expired database logins before creating any Auth fixtures or hosting bypass.
+    await pool.query("select 1");
     const revision = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", windowsHide: true });
     if (revision.status === 0 && /^[a-f0-9]{40}$/.test(revision.stdout.trim())) evidence.runnerSha = revision.stdout.trim();
     const status = spawnSync("git", ["status", "--porcelain", "--untracked-files=normal"], { encoding: "utf8", windowsHide: true });

@@ -195,13 +195,18 @@ export async function runHostedBrowsers(context, bypassSecret, evidence, phase, 
     await expectChecked(expect(buyer.page).toHaveURL((url) => url.searchParams.get("sort") === "price-asc"));
     await buyer.page.reload();
     await buyer.page.getByRole("link", { name: title, exact: true }).click();
-    await buyer.page.getByRole("button", { name: `Save ${title} to favorites`, exact: true }).click();
-    await expectChecked(expect(buyer.page.getByRole("button", { name: `Remove ${title} from favorites`, exact: true })).toHaveAttribute("aria-pressed", "true"));
+    const save = buyer.page.getByRole("button", { name: `Save ${title} to favorites`, exact: true });
+    const remove = buyer.page.getByRole("button", { name: `Remove ${title} from favorites`, exact: true });
+    await save.click();
+    // The pressed state changes optimistically. Wait for the write before navigating.
+    await expectChecked(expect(remove).toBeEnabled());
+    await expectChecked(expect(remove).toHaveAttribute("aria-pressed", "true"));
     await visit(buyer.page, "/favorites");
     await expectChecked(expect(buyer.page.getByRole("link", { name: title, exact: true })).toBeVisible());
     await buyer.page.goto(`/listing/${listingId}`);
-    await buyer.page.getByRole("button", { name: `Remove ${title} from favorites`, exact: true }).click();
-    await expectChecked(expect(buyer.page.getByRole("button", { name: `Save ${title} to favorites`, exact: true })).toHaveAttribute("aria-pressed", "false"));
+    await remove.click();
+    await expectChecked(expect(save).toBeEnabled());
+    await expectChecked(expect(save).toHaveAttribute("aria-pressed", "false"));
     await buyer.page.getByRole("button", { name: "Message Seller", exact: true }).click();
     await expectChecked(expect(buyer.page).toHaveURL(/\/messages\/[a-f0-9-]{36}$/));
     conversationId = new URL(buyer.page.url()).pathname.split("/")[2];
