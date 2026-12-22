@@ -54,7 +54,12 @@ export async function testStagingPrivateUploads(page, input, check) {
     await page.locator("#edit-listing-images").setInputFiles(large);
     await page.getByRole("button", { name: "Save Changes", exact: true }).click();
     await page.waitForURL((url) => url.origin === origin && url.pathname === `/listing/${listingId}`, { timeout: 90_000 });
-    await page.reload();
+    // App Router can change the URL before the edited listing has rendered.
+    const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
+    await expect(heading).toBeVisible({ timeout: 45_000 });
+    const reloaded = await page.reload({ waitUntil: "domcontentloaded" });
+    check(reloaded?.status() === 200);
+    await expect(heading).toBeVisible({ timeout: 45_000 });
     const edited = await client.from("listing_images").select("storage_path").eq("listing_id", listingId);
     check(!edited.error && edited.data.length === 3);
     await expect(page.locator("main [role=alert]")).toHaveCount(0);
