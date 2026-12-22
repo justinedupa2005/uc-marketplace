@@ -73,7 +73,7 @@ export default async function ConversationPage({
               size="lg"
             />
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-xl font-bold">
+              <h1 className="wrap-anywhere text-xl font-bold">
                 {conversation.otherStudentName}
               </h1>
               {conversation.otherStudentIsVerified && (
