@@ -16,7 +16,7 @@ const projectPath = `/v9/projects/${staging.vercelProjectId}`;
 const shaPattern = /^[a-f0-9]{40}$/;
 
 export function assertStagingProject(project, { linked = false } = {}) {
-  assert.equal(registry.production.deploymentEnabled, false, "Production must remain disabled.");
+  assert.notEqual(process.env.APP_ENV, "production", "Staging tooling cannot run in production.");
   assert.notEqual(staging.supabaseProjectRef, registry.production.supabaseProjectRef);
   assert.notEqual(staging.vercelProjectId, registry.production.vercelProjectId);
   assert.equal(project.id, staging.vercelProjectId);
@@ -152,7 +152,7 @@ async function main() {
   hostingEnvironment(project.id);
   if (command === "inspect") {
     console.log(JSON.stringify({ projectId: project.id, linked: Boolean(project.link), protected: true,
-      stagingOnly: true, deploymentIds: (project.latestDeployments ?? []).map((item) => item.id), productionDeploymentEnabled: false }));
+      stagingOnly: true, deploymentIds: (project.latestDeployments ?? []).map((item) => item.id), productionDeploymentEnabled: registry.production.deploymentEnabled }));
     return;
   }
   if (command === "status") {
@@ -162,7 +162,7 @@ async function main() {
     console.log(JSON.stringify({ id: deployment.id, state: deployment.readyState,
       sha: deployment.meta?.githubCommitSha, url: deployment.url,
       aliasAssigned: Boolean(deployment.aliasAssigned), errorCode: /^[a-zA-Z0-9_]{1,80}$/.test(deployment.errorCode ?? "") ? deployment.errorCode : null,
-      productionDeploymentEnabled: false }));
+      productionDeploymentEnabled: registry.production.deploymentEnabled }));
     return;
   }
   const get = githubClient();
@@ -177,14 +177,14 @@ async function main() {
       vercelApi(`${projectPath}/branch?${team}`, "PATCH", { branch: "staging" });
     }
     assertStagingProject(vercelApi(`${projectPath}?${team}`), { linked: true });
-    console.log(JSON.stringify({ linked: true, branch: "staging", automaticDeployments: false, deployed: false, productionDeploymentEnabled: false }));
+    console.log(JSON.stringify({ linked: true, branch: "staging", automaticDeployments: false, deployed: false, productionDeploymentEnabled: registry.production.deploymentEnabled }));
     return;
   }
   assertStagingProject(project, { linked: true });
   const audit = await auditStaging();
   assert.equal(audit.pending, 0);
   if (command === "plan") {
-    console.log(JSON.stringify({ sha: identifier, ciRun, database: audit, readyForStagingDeployment: true, productionDeploymentEnabled: false }));
+    console.log(JSON.stringify({ sha: identifier, ciRun, database: audit, readyForStagingDeployment: true, productionDeploymentEnabled: registry.production.deploymentEnabled }));
     return;
   }
   assert.equal(process.env.STAGING_DEPLOY_CONFIRM, `${project.id}:${identifier}`);
@@ -200,7 +200,7 @@ async function main() {
   // Never retry an ambiguous POST. Inspect Vercel and this journal first.
   const deployment = vercelApi(`/v13/deployments?${team}`, "POST", payload);
   assert.equal(deployment.projectId, project.id);
-  const result = { id: deployment.id, sha: identifier, ciRun, state: deployment.readyState, url: deployment.url, productionDeploymentEnabled: false };
+  const result = { id: deployment.id, sha: identifier, ciRun, state: deployment.readyState, url: deployment.url, productionDeploymentEnabled: registry.production.deploymentEnabled };
   await writeFile(journal, JSON.stringify(result));
   console.log(JSON.stringify(result));
 }

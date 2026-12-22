@@ -5,8 +5,8 @@
     "vercelProjectName": "uc-online-shop",
     "vercelProjectId": "prj_LkkGMGxnMKUEunqs8ZyZ8Y4VWNAF",
     "vercelTeamId": "team_ybndV8iSM3Lq00F0aNlotdbZ",
-    "deploymentEnabled": false,
-    "note": "Existing linked project is protected, even while inactive. Never use for staging or QA."
+    "deploymentEnabled": true,
+    "note": "Only an approved commit on the registered Vercel production project may run. Never use for staging."
   },
   "staging": {
     "supabaseProjectRef": "niocptgzzbozpbfzifdk",

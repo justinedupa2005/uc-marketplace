@@ -13,13 +13,14 @@ const subjects = { confirmation: "Confirm your UC Online Shop account", recovery
   email_change: "Confirm your UC Online Shop email change", reauthentication: "Verify your UC Online Shop password change" };
 
 export function validateAuthTarget(mode, env, { apply = false } = {}) {
-  if (!["staging", "production"].includes(mode) || registry.production.deploymentEnabled !== false
-    || registry.staging.supabaseProjectRef === registry.production.supabaseProjectRef) throw new Error("Invalid pre-release Auth target.");
+  if (!["staging", "production"].includes(mode) || env.APP_ENV === "production"
+    || registry.staging.supabaseProjectRef === registry.production.supabaseProjectRef) throw new Error("Invalid Auth operator target.");
   const ref = registry[mode].supabaseProjectRef;
   const prefix = mode.toUpperCase();
   if (!/^[a-z]{20}$/.test(ref) || env[`${prefix}_PROJECT_REF`] !== ref
     || typeof env[`${prefix}_MANAGEMENT_TOKEN`] !== "string"
     || !/^sbp_[A-Za-z0-9_-]{20,}$/.test(env[`${prefix}_MANAGEMENT_TOKEN`])) throw new Error("Explicit registered Auth project and private Management token required.");
+  if (apply && mode === "production" && registry.production.deploymentEnabled && env.AUTH_LIVE_CONFIRM !== registry.production.appOrigin) throw new Error("Explicit live production origin confirmation required.");
   if (apply && env.AUTH_SETTINGS_CONFIRM !== `${mode}:${ref}`) throw new Error("Explicit environment-bound Auth settings write confirmation required.");
   return { ref, token: env[`${prefix}_MANAGEMENT_TOKEN`] };
 }
@@ -196,7 +197,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } catch (error) {
     const code = ["AUTH_READBACK_MISMATCH", "AUTH_UNRELATED_CHANGE"].includes(error?.message) ? error.message : "AUTH_CONFIGURATION_FAILED";
     console.log(JSON.stringify({ failed: true, code, ...(code === "AUTH_UNRELATED_CHANGE" && { changedField: error.changedField }),
-      privateDetailsWithheld: true, automaticRetry: false, emailSent: false, deploymentEnabled: false }));
+      privateDetailsWithheld: true, automaticRetry: false, emailSent: false, deploymentEnabled: registry.production.deploymentEnabled }));
     process.exitCode = 1;
   }
 }

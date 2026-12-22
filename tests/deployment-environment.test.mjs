@@ -158,9 +158,17 @@ test("hosted production settings cannot enter Development or unspecified Vercel 
   assert.equal(validateDeploymentEnvironment({ ...values, VERCEL_ENV: "production" }).mode, "production");
 });
 
-test("production configuration may be prepared but deployment stays explicitly disabled", () => {
+test("production requires exact approval for this Vercel project and commit", () => {
   assert.equal(validateDeploymentEnvironment(application("production")).mode, "production");
-  assert.equal(registry.production.deploymentEnabled, false);
+  const sha = "a".repeat(40);
+  const env = { VERCEL: "1", VERCEL_ENV: "production", VERCEL_PROJECT_ID: registry.production.vercelProjectId,
+    UC_APPROVED_RELEASE_SHA: sha, VERCEL_GIT_COMMIT_SHA: sha };
+  assert.doesNotThrow(() => assertDeploymentEnabled("production", env));
+  for (const patch of [{ VERCEL: "0" }, { VERCEL_ENV: "preview" }, { VERCEL_PROJECT_ID: registry.staging.vercelProjectId },
+    { UC_APPROVED_RELEASE_SHA: undefined }, { VERCEL_GIT_COMMIT_SHA: "b".repeat(40) },
+    { UC_APPROVED_RELEASE_SHA: "x", VERCEL_GIT_COMMIT_SHA: "x" }]) {
+    assert.throws(() => assertDeploymentEnabled("production", { ...env, ...patch }), /disabled/);
+  }
   assert.throws(() => assertDeploymentEnabled("production"), /disabled/);
   assert.doesNotThrow(() => assertDeploymentEnabled("staging"));
 });
@@ -205,10 +213,10 @@ test("build and runtime both invoke the same validation and release block", asyn
   }
 });
 
-test("inactive production preparation leaves the missing public key unset rather than fabricating one", () => {
+test("production preparation with a missing public key is blocked after activation", () => {
   const prepared = application("production");
   delete prepared.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  assert.doesNotThrow(() => validateProductionPreparation(prepared));
+  assert.throws(() => validateProductionPreparation(prepared));
   assert.throws(() => validateDeploymentEnvironment(prepared));
   assert.throws(() => validateProductionPreparation({ ...prepared, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "placeholder" }));
   assert.throws(() => validateProductionPreparation({ ...prepared, NEXT_PUBLIC_SUPABASE_URL: application().NEXT_PUBLIC_SUPABASE_URL }));

@@ -90,6 +90,12 @@ export function validateDeploymentEnvironment(env: Environment) {
   return { mode, noIndex: mode !== "production" };
 }
 
-export function assertDeploymentEnabled(mode: string) {
-  if (mode === "production" && !environments.production.deploymentEnabled) throw new Error("Production deployment is disabled pending configuration verification and explicit release approval.");
+export function assertDeploymentEnabled(mode: string, env: Environment = process.env) {
+  if (mode !== "production") return;
+  const sha = env.UC_APPROVED_RELEASE_SHA;
+  if (environments.production.deploymentEnabled !== true || env.VERCEL !== "1" || env.VERCEL_ENV !== "production"
+    || env.VERCEL_PROJECT_ID !== environments.production.vercelProjectId
+    || !sha || !/^[a-f0-9]{40}$/.test(sha) || sha !== env.VERCEL_GIT_COMMIT_SHA) {
+    throw new Error("Production deployment is disabled for this project or commit.");
+  }
 }

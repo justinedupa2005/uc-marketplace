@@ -14,7 +14,7 @@ export function assertVercelWrite({ endpoint, method, body }) {
   const ids = [environments.staging.vercelProjectId, environments.production.vercelProjectId];
   if (url.pathname === "/v13/deployments") {
     assert.equal(method, "POST");
-    assert.equal(environments.production.deploymentEnabled, false);
+    assert.notEqual(body.project, environments.production.vercelProjectId);
     assert.equal(body.project, environments.staging.vercelProjectId);
     assert.equal(body.name, "uc-online-shop-staging");
     assert.equal(body.target, "production");

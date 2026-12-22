@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { createManagementApi, staging, verifyStagingProject } from "./lib.mjs";
+import { createManagementApi, registry, staging, verifyStagingProject } from "./lib.mjs";
 import { stagingPoolOptions } from "./acceptance.mjs";
 import { getStagingCa } from "./tls.mjs";
 import { createFixtureContext, provisionAccounts, cleanupFixtures } from "../qa/lib/fixtures.mjs";
@@ -28,7 +28,7 @@ async function main() {
     browserChecks: 0, apiChecks: 0, concurrencyScenarios: 0, realtimeScenarios: 0,
     failures: { browser: 0, hydration: 0, server: 0, crossEnvironment: 0 }, accessibility: [], touchTargetReview: 0,
     manual: Object.fromEntries(manualGates.map((name) => [name, "not_run"])),
-    registrationFixtureMethod: "admin_confirmed_synthetic_not_email_acceptance", productionDeploymentEnabled: false,
+    registrationFixtureMethod: "admin_confirmed_synthetic_not_email_acceptance", productionDeploymentEnabled: registry.production.deploymentEnabled,
     cleanup: false, bypassRevoked: true };
   let pool, context, currentPhase = "preflight";
   const phase = (name) => { assert.ok(hostedPhases.includes(name)); currentPhase = name;

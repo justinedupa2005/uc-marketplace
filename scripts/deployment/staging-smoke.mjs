@@ -178,12 +178,12 @@ async function main() {
     }
     check(Object.values(failureCounts).every((count) => count === 0));
     summary = { status: "passed", sha: input.sha, deploymentId: input.deploymentId, origin,
-      checks, roles: roles.length, failureCounts, uploads, executedAt: new Date().toISOString(), externalEmailDelivery: "not_run", productionDeploymentEnabled: false };
+      checks, roles: roles.length, failureCounts, uploads, executedAt: new Date().toISOString(), externalEmailDelivery: "not_run", productionDeploymentEnabled: registry.production.deploymentEnabled };
   } catch (error) {
     // Retain only a repository-owned source location, never the message,
     // request body, browser contents or credential-bearing stack trace.
     const sourceLocation = /staging-(?:smoke|uploads)\.mjs:\d+:\d+/.exec(String(error?.stack ?? ""))?.[0] ?? null;
-    console.log(JSON.stringify({ status: "failed", phase, role: roleLabel, route: routeLabel, checks, failureCounts, sourceLocation, privateDetailsWithheld: true, productionDeploymentEnabled: false }));
+    console.log(JSON.stringify({ status: "failed", phase, role: roleLabel, route: routeLabel, checks, failureCounts, sourceLocation, privateDetailsWithheld: true, productionDeploymentEnabled: registry.production.deploymentEnabled }));
     process.exitCode = 1;
   } finally {
     const result = await client?.auth.signOut({ scope: "local" });

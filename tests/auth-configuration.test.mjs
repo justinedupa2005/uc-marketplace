@@ -6,6 +6,7 @@ import { PASSWORD_SYMBOLS, SUPABASE_PASSWORD_CHARACTERS } from "../src/lib/auth/
 
 const environment = (mode, apply = false) => ({ [`${mode.toUpperCase()}_PROJECT_REF`]: registry[mode].supabaseProjectRef,
   [`${mode.toUpperCase()}_MANAGEMENT_TOKEN`]: `sbp_${"fixture".repeat(8)}`,
+  ...(apply && mode === "production" && { AUTH_LIVE_CONFIRM: registry.production.appOrigin }),
   ...(apply && { AUTH_SETTINGS_CONFIRM: `${mode}:${registry[mode].supabaseProjectRef}` }) });
 const response = (value) => new Response(JSON.stringify(value), { status: 200 });
 
@@ -16,6 +17,7 @@ test("Auth settings require exact environment/project confirmation before networ
     assert.doesNotThrow(() => validateAuthTarget(mode, environment(mode, true), { apply: true }));
     assert.throws(() => validateAuthTarget(mode, { ...environment(mode), [`${mode.toUpperCase()}_PROJECT_REF`]: registry[mode === "staging" ? "production" : "staging"].supabaseProjectRef }));
   }
+  assert.throws(() => validateAuthTarget("production", { ...environment("production", true), AUTH_LIVE_CONFIRM: registry.staging.appOrigin }, { apply: true }));
   for (const mode of ["local", "preview", "staging/../../production", undefined]) assert.throws(() => validateAuthTarget(mode, {}));
 });
 
@@ -122,7 +124,7 @@ test("apply backs up only changed fields, patches once and preserves SMTP/signup
   assert.deepEqual(calls, ["GET", "GET", "PATCH", "GET"]);
   assert.equal(result.applied, true);
   assert.equal(result.signupDisabled, true);
-  assert.equal(result.deploymentEnabled, false);
+  assert.equal(result.deploymentEnabled, registry.production.deploymentEnabled);
   assert.equal(result.emailSent, false);
   assert.doesNotMatch(JSON.stringify(result), /private-/);
 });
@@ -146,7 +148,7 @@ test("Auth summaries report production as blocked and never treat configured SMT
     smtp_user: "private-user", smtp_pass: "private-password", smtp_admin_email: "sender@example.test" }, "production");
   assert.equal(summary.customSmtpConfigured, true);
   assert.equal(summary.externalEmailDelivery, "not_verified");
-  assert.equal(summary.deploymentEnabled, false);
+  assert.equal(summary.deploymentEnabled, registry.production.deploymentEnabled);
   assert.equal(summary.smtpDeferred, true);
   assert.doesNotMatch(JSON.stringify(summary), /private-|sender@|smtp\.example/);
 });
