@@ -125,11 +125,11 @@ Use synthetic product data and no real school-ID photograph in test artifacts.
 
 | Gate | Required evidence | Current status |
 | --- | --- | --- |
-| Hosted registration | Consenting personal inbox; confirm once; reused/expired code denied; pending access only | Partial (2026-12-20). Gmail delivered the code, confirmation succeeded and login reached student verification. Staging rejected the used code after expiry. Replay before expiry and expiry of an unused code remain separate checks. |
+| Hosted registration | Inbox confirmation, replay and expiry denial, pending access only | Passed in separate staging runs. Gmail confirmation reached student verification on 2026-12-20. See the synthetic replay and expiry checks below. |
 | Hosted recovery | Known/unknown address same UI; reset delivered; password updates; old password and reused/expired links denied | Passed on staging in Gmail (2026-12-20). Known and unknown addresses showed the same message. Password change, old-password rejection and new login passed. After Brevo rewrote the original link, the staging text template delivered two direct addresses. The first reset succeeded and reuse failed. The second was left unused past 60 seconds and rejected without an update form. Production delivery remains unverified. |
 | Android device | Real Chrome: navigation, upload picker, chat, filters, reservation, validation, landscape/portrait and zoom | Not run |
 | iOS device | Real Safari: same scenarios; keyboard does not hide chat/form controls | Not run |
-| Screen reader | NVDA or VoiceOver labels, headings, landmarks, live chat/feedback, dialog focus and error announcements | Not run |
+| Screen reader | NVDA or VoiceOver labels, headings, landmarks, live chat/feedback, dialog focus and error announcements | Partial. Windows Narrator announced the registration Course label, current selection, combo box role and collapsed state. NVDA, VoiceOver and other scenarios remain open. |
 | Manual visual review | Focus visibility, keyboard-only completion, contrast over images, touch targets and text zoom at 200% | Partial. Hosted login keyboard navigation and password toggle passed at 320 CSS pixels. Blank registration scrolled the first label offscreen. Local fix verified below. Marketplace review and actual text zoom remain open. |
 
 On 2026-12-21 the local build passed 41 Chromium tests. Playwright also
@@ -272,5 +272,24 @@ items manually before sign-off.
 - Inspect the three small button occurrences. The report counts occurrences
   across scans and does not identify individual controls.
 
-Physical Android and iOS, screen-reader and actual text zoom checks remain
-open. See the manual checklist above for the separate inbox results.
+## Staging follow-up on 2026-12-21 at `a9c5629`
+
+Two synthetic signup codes generated through the admin SDK exercised the
+hosted registration form without sending email. First use succeeded and
+replay failed within five seconds. A different, unused code failed after
+67 seconds and the account remained unconfirmed. Both fixtures were removed.
+
+Playwright exercised seven pages in portrait and landscape with Pixel 7
+Chromium and iPhone 15 WebKit emulation. Both completed with no horizontal
+overflow or confirmed axe violations. Rapid WebKit navigation logged fetch
+errors. A repeat that let each page settle had no JavaScript errors.
+At 200% Chromium browser zoom (1280 × 900 reduced to 640 × 450 CSS pixels),
+marketplace, sell, favorites, chat, reservation, profile and listing had no
+horizontal overflow. The listing Report dialog opened with Enter, focused
+its close button and returned focus to Report on Escape. Target size,
+button names, labels, ARIA values and contrast had no confirmed axe failures.
+Contrast was inconclusive on every page except profile. Temporary staging
+access was revoked. The Narrator check used the local form.
+
+Physical devices, rapid-navigation behavior, manual contrast review,
+text-only resizing and full screen-reader acceptance remain open.
