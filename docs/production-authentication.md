@@ -39,7 +39,7 @@ to load these settings. Use the disposable QA stack for fresh-config acceptance.
 
 ## Templates and support
 
-The owner approved `justinedupa36@gmail.com` as the public support contact. The
+The owner approved `ucmarketplace.security@gmail.com` as the public support contact. The
 managed templates identify **UC Online Shop**, explain the requested action and
 unrequested-email handling, use a mobile viewport and contain no identity metadata,
 images, trackers or passwords. Support must never request passwords, token links,
@@ -183,6 +183,15 @@ security checks passed across **223** source modules and **48** browser chunks.
 The final secret-pattern review covered **456** current files and **794** historical
 blobs with no known-pattern findings. `production.deploymentEnabled` remains false.
 Publishing the reviewed source does not approve a production deployment.
+
+## Production email check on 2026-12-21
+
+The production SMTP sender and support contact are now
+`ucmarketplace.security@gmail.com`. All four active templates matched the
+reviewed files after updating the visible address and mailto link.
+Supabase accepted one approved recovery request. Gmail delivered the
+message to Spam. The reset link was left unused and the password unchanged.
+Inbox placement remains unverified.
 
 ## Remaining acceptance gates
 
