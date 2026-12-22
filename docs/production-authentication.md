@@ -114,9 +114,11 @@ shell history, application dotenv or Vercel application variables. The token nee
 project-read and Auth-config read/write permissions for the exact target.
 
 Plans are read-only. Applying requires both `auth:configure -- <environment>` and
-`AUTH_SETTINGS_CONFIRM=<environment>:<registered-project-ref>`. The tool pins the
-Management API origin and project, rejects redirects, requires healthy services
-and the disabled production release gate, and limits writes to reviewed policy
+`AUTH_SETTINGS_CONFIRM=<environment>:<registered-project-ref>`. When production
+releases are enabled, production writes also require `AUTH_LIVE_CONFIRM` set
+to the registered production origin. Run from an operator environment only.
+The tool pins the Management API origin and project, rejects redirects,
+requires healthy services and limits writes to reviewed policy
 and template fields. It does not configure SMTP credentials, activate signup,
 OAuth/invitations or paid features, migrate databases, send messages or deploy.
 

@@ -74,9 +74,18 @@ references merely to bypass validation. Dedicated Vercel projects isolate scopes
 
 Both projects require All Deployments authentication and no Git deployment
 connection during setup. No CLI deployment, Git connection, production database
-restore/migration or public access change is part of this step. The registry's
-`production.deploymentEnabled` remains **false**. Next build and server startup
-reject production until a later explicitly approved release changes this flag.
+restore/migration or public access change is part of this step.
+
+## Production release approval
+
+The registry now permits a production release only on the registered Vercel
+project and Production target. Set `UC_APPROVED_RELEASE_SHA` for the individual
+deployment at build and runtime to the full commit that passed CI. Next build
+and server startup require an exact match with `VERCEL_GIT_COMMIT_SHA`.
+Keep the project protected while testing. Public access is a separate change.
+Setting `production.deploymentEnabled` to false blocks future builds and
+server starts from that revision. To stop an existing release, restore
+deployment protection or roll back in Vercel.
 
 The guarded Windows operator tool `scripts/deployment/vercel.mjs` uses the
 existing signed-in Vercel CLI and exact registered project/team IDs. Configuration

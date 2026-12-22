@@ -64,7 +64,7 @@ function ParticipantCard({
           )}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-bold">
+          <p className="wrap-anywhere font-bold">
             {student.name} {isCurrentUser && <span className="font-normal text-[#5b6070]">(you)</span>}
           </p>
           {student.isVerified && (

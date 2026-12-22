@@ -22,7 +22,7 @@ export function validateTarget(env) {
   assert.equal(env.OPS_ENV, "staging", "Operations currently support staging only; production is blocked.");
   assert.equal(env.OPS_PROJECT_REF, registry.staging.supabaseProjectRef, "Explicit staging identity required.");
   assert.notEqual(registry.staging.supabaseProjectRef, registry.production.supabaseProjectRef);
-  assert.equal(registry.production.deploymentEnabled, false, "Review operations before enabling production.");
+  assert.notEqual(env.APP_ENV, "production", "Staging operations cannot run in production.");
   return registry.staging;
 }
 

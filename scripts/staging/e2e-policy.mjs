@@ -8,7 +8,7 @@ export function validateHostedInput(input) {
   assert.deepEqual(Object.keys(input).sort(), ["deploymentId", "sha"]);
   assert.match(input.sha, /^[a-f0-9]{40}$/);
   assert.match(input.deploymentId, /^dpl_[A-Za-z0-9]+$/);
-  assert.equal(registry.production.deploymentEnabled, false);
+  assert.notEqual(staging.vercelProjectId, registry.production.vercelProjectId);
   assert.notEqual(staging.supabaseProjectRef, registry.production.supabaseProjectRef);
   assert.notEqual(staging.appOrigin, registry.production.appOrigin);
   return input;
