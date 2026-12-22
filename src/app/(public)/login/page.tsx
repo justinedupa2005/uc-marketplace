@@ -178,6 +178,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </Link>
           </p>
         )}
+        <Link className="mt-5 block text-center text-sm text-[#0038a8] underline" href="/policies">Privacy and marketplace terms</Link>
       </section>
     </main>
   );

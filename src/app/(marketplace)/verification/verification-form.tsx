@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
@@ -131,6 +132,10 @@ export function VerificationForm() {
 
       <section className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-bold">Privacy notice</h2>
+        <p className="mt-3 text-sm leading-6">
+          Do not upload a real ID during testing. Submitted images can remain after review.
+          Read the <Link href="/policies#privacy" className="text-[#0038a8] underline">privacy policy</Link> for deletion requests.
+        </p>
         <p className="mt-3 text-sm leading-6 text-[#444653]">
           Your school ID image is used to verify your student identity for this
           marketplace. It is stored in a private bucket and can be accessed by
