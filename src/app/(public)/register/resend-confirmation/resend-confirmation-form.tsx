@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { SecurityCheck } from "@/components/security-check";
 
 import {
   resendConfirmation,
@@ -58,6 +59,8 @@ export function ResendConfirmationForm({ codeMode }: { codeMode: boolean }) {
           Enter confirmation code
         </Link>
       )}
+
+      <SecurityCheck attempt={state} />
 
       <button
         type="submit"

@@ -756,6 +756,7 @@ export type Database = {
         Row: {
           course_snapshot: string
           created_at: string
+          document_deleted_at: string | null
           document_path: string
           full_name_snapshot: string
           id: string
@@ -772,6 +773,7 @@ export type Database = {
         Insert: {
           course_snapshot: string
           created_at?: string
+          document_deleted_at?: string | null
           document_path: string
           full_name_snapshot: string
           id?: string
@@ -788,6 +790,7 @@ export type Database = {
         Update: {
           course_snapshot?: string
           created_at?: string
+          document_deleted_at?: string | null
           document_path?: string
           full_name_snapshot?: string
           id?: string
@@ -889,7 +892,20 @@ export type Database = {
         Args: { p_reservation_id: string }
         Returns: string
       }
+      claim_email_alert: { Args: { p_kind: string }; Returns: boolean }
+      claim_school_id_deletion: {
+        Args: {
+          p_abandoned_hours: number
+          p_document_path: string
+          p_retention_days: number
+        }
+        Returns: boolean
+      }
       complete_sale: { Args: { p_reservation_id: string }; Returns: string }
+      confirm_school_id_deletion: {
+        Args: { p_document_path: string }
+        Returns: boolean
+      }
       discard_listing_draft: { Args: { p_listing_id: string }; Returns: string }
       get_admin_report_note: {
         Args: { p_kind: string; p_report_id: string }
@@ -969,6 +985,18 @@ export type Database = {
           viewer_role: string
         }[]
       }
+      list_due_school_ids: {
+        Args: {
+          p_abandoned_hours: number
+          p_limit?: number
+          p_retention_days: number
+          p_verification_id?: string
+        }
+        Returns: {
+          document_path: string
+          reason: string
+        }[]
+      }
       mark_all_notifications_read: {
         Args: { p_before?: string }
         Returns: number
@@ -1002,6 +1030,10 @@ export type Database = {
         Args: { p_listing_id: string; p_message?: string }
         Returns: string
       }
+      reserve_auth_email: {
+        Args: { p_emails?: number; p_free_failed?: boolean }
+        Returns: Json
+      }
       respond_to_listing_reservation: {
         Args: { p_decision: string; p_reservation_id: string }
         Returns: string
@@ -1014,6 +1046,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      school_id_retention_summary: {
+        Args: {
+          p_abandoned_hours: number
+          p_grace_days: number
+          p_retention_days: number
+          p_stale_pending_days: number
+        }
+        Returns: Json
+      }
       send_conversation_message: {
         Args: { p_body: string; p_conversation_id: string }
         Returns: string
@@ -1025,6 +1066,14 @@ export type Database = {
       set_owned_listing_status: {
         Args: { p_listing_id: string; p_status: string }
         Returns: string
+      }
+      set_school_id_control: {
+        Args: {
+          p_control: string
+          p_reference?: string
+          p_verification_id: string
+        }
+        Returns: undefined
       }
       start_listing_conversation: {
         Args: { p_listing_id: string }

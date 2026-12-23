@@ -146,7 +146,7 @@ test("Brevo sends one consented, fixed-payload test to its pinned API; missing s
       assert.equal(init.headers["api-key"], secret);
       const body = JSON.parse(init.body);
       assert.deepEqual(body.to, [{ email: "ucmarketplace.security@gmail.com" }]);
-      assert.deepEqual(body.sender, { email: "operations@example.test", name: "UC Online Shop Operations" });
+      assert.deepEqual(body.sender, { email: "operations@example.test", name: "UC Marketplace Operations" });
       assert.match(body.textContent, /OPS_TEST_ALERT/); assert.ok(!body.textContent.includes(secret));
       return new Response(null, { status: 201 });
     });

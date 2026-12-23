@@ -7,8 +7,8 @@ import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = {
-  title: "Register | UC Exchange",
-  description: "Create your UC Exchange account.",
+  title: "Register | UC Marketplace",
+  description: "Create your UC Marketplace account.",
 };
 
 export default async function RegisterPage() {
@@ -19,7 +19,7 @@ export default async function RegisterPage() {
       <section className="w-full max-w-md rounded-2xl border border-[#c4c5d5]/70 bg-white p-6 shadow-[0_16px_50px_rgba(0,37,118,0.08)] sm:p-9">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]">
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold tracking-[-0.02em]">Create an account</h1>

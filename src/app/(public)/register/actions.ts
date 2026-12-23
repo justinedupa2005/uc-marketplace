@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 
+import { isDailySignupLimitError } from "@/lib/abuse-limits";
 import { getAppUrl } from "@/lib/auth/app-url";
+import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { registrationSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +23,7 @@ function getRegistrationError(code: string | undefined) {
       return "Choose a stronger password and try again.";
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
-      return "Too many registration attempts. Please wait and try again.";
+      return "Too many people are registering right now. Please try again in about an hour.";
     case "email_address_not_authorized":
       return "Supabase cannot send a confirmation to this address with its default email service. Use the email connected to your Supabase organization for testing, or configure custom SMTP.";
     case "email_address_invalid":
@@ -72,6 +74,9 @@ export async function register(
     email,
     password,
   } = result.data;
+  const captcha = getCaptchaOptions(formData);
+  if (!captcha) return { message: CAPTCHA_MESSAGE };
+
   const codeMode = usesCodeConfirmation();
   try {
     const supabase = await createClient();
@@ -79,6 +84,7 @@ export async function register(
       email,
       password,
       options: {
+        ...captcha,
         data: {
           full_name: fullName,
           student_id_number: studentIdNumber,
@@ -99,7 +105,19 @@ export async function register(
         status: error.status,
       });
 
-      return { message: getRegistrationError(error.code) };
+      if (isDailySignupLimitError(error)) {
+        return {
+          message:
+            "Today's sign-up places are full. Your details are fine and no account was created. Please come back and register tomorrow.",
+        };
+      }
+
+      // The sign-up limit hook answers 429 without a Supabase error code.
+      return {
+        message: getRegistrationError(
+          error.status === 429 ? "over_request_rate_limit" : error.code,
+        ),
+      };
     }
 
     // Email confirmation must be enabled in Supabase for code verification.

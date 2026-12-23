@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { SecurityCheck } from "@/components/security-check";
 
 import {
   requestPasswordReset,
@@ -48,6 +49,8 @@ export function ForgotPasswordForm() {
           </FormNotification>
         </div>
       )}
+
+      <SecurityCheck attempt={state} />
 
       <button
         type="submit"

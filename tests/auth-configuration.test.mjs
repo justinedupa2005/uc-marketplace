@@ -62,7 +62,7 @@ test("branded templates use typed application callbacks and approved support wit
   assert.doesNotMatch(reset, /href\s*=\s*["'](?!mailto:)/i);
   assert.match(production.mailer_templates_recovery_content, /href="{{ \.SiteURL }}\/auth\/recovery\?/);
   for (const [name, value] of Object.entries(production)) {
-    assert.match(value, /UC Online Shop/);
+    assert.match(value, /UC Marketplace/);
     if (name.endsWith("_content")) {
       assert.ok(value.includes(`mailto:${contact.supportEmail}`));
       assert.match(value, /viewport/);

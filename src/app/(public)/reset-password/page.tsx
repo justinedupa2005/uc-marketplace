@@ -8,8 +8,8 @@ import { getValidatedUser, hasRecoveryMarker } from "@/lib/auth/server";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
-  title: "Choose a New Password | UC Exchange",
-  description: "Securely update your UC Exchange password.",
+  title: "Choose a New Password | UC Marketplace",
+  description: "Securely update your UC Marketplace password.",
 };
 
 export default async function ResetPasswordPage() {
@@ -34,7 +34,7 @@ export default async function ResetPasswordPage() {
           className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]"
         >
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         {hasValidRecoveryState ? (

@@ -40,7 +40,7 @@ to load these settings. Use the disposable QA stack for fresh-config acceptance.
 ## Templates and support
 
 The owner approved `ucmarketplace.security@gmail.com` as the public support contact. The
-managed templates identify **UC Online Shop**, explain the requested action and
+managed templates identify **UC Marketplace**, explain the requested action and
 unrequested-email handling, use a mobile viewport and contain no identity metadata,
 images, trackers or passwords. Support must never request passwords, token links,
 verification codes or student-ID photographs by email.

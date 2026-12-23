@@ -123,9 +123,20 @@ Apply migrations in filename order:
    - Returns explicit stale/lifecycle conflicts as non-retryable HTTP 409
      (`PT409`) instead of serialization failures (`40001`). Preserves the
      existing seven RPCs' authorization, locks, signatures and grants.
+22. `20261223000000_enforce_abuse_limits.sql`
+   - Limits messages, reports and uploads per student, and adds the sign-up
+     limit hook for Supabase Auth. Values are tunable rows, all initial guesses.
+     See [abuse limits](../docs/abuse-limits.md).
+23. `20261223010000_add_email_overflow.sql`
+   - Keeps account emails inside the free daily allowance and pauses sign-ups
+     when it is used. Paid overflow is off until a budget is set. See [email overflow](../docs/email-overflow.md).
+24. `20261223020000_add_school_id_retention.sql`
+   - Adds the deletion record, holds and operator-only functions used by
+     `scripts/privacy/school-ids.mjs`. Deletes and schedules nothing itself.
+     See `docs/school-id-retention.md`.
 
 The numbered list includes optional staged Realtime; the normal migration
-directory currently contains 20 files. Use actual versions, not list numbers,
+directory currently contains 23 files. Use actual versions, not list numbers,
 when reconciling migration history.
 
 ## Applying these migrations to another project

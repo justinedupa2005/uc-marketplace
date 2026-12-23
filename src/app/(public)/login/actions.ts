@@ -8,6 +8,7 @@ import {
   getAuthorizedDestination,
   parseAuthorizationProfile,
 } from "@/lib/auth/authorization";
+import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { getSafeNextPath } from "@/lib/auth/redirects";
 import { RECOVERY_COOKIE_NAME } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +42,9 @@ export async function login(
     return { message: "Enter a valid email address and password." };
   }
 
+  const captcha = getCaptchaOptions(formData);
+  if (!captcha) return { message: CAPTCHA_MESSAGE };
+
   const destination = getSafeNextPath(formData.get("next"));
   let redirectTo = destination;
   let signedIn = false;
@@ -48,7 +52,7 @@ export async function login(
 
   try {
     supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword(result.data);
+    const { error } = await supabase.auth.signInWithPassword({ ...result.data, options: captcha });
 
     if (error) {
       reportOperationalEvent("auth_request_failed", { operation: "login", code: error.code, status: error.status });
@@ -60,6 +64,8 @@ export async function login(
           message: "Too many login attempts. Please wait and try again.",
         };
       }
+
+      if (error.code === "captcha_failed") return { message: CAPTCHA_MESSAGE };
 
       // Keep authentication failures generic so the response does not reveal
       // whether an email address has an account or has been confirmed.

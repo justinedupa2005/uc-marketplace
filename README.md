@@ -23,64 +23,67 @@ Never use the protected hosted student project locally.
 See [deployment environment configuration](docs/deployment-environment.md) for
 the full local/staging/production variable inventory and recovery-secret rotation.
 
-Step 5 is **partially complete**: the owner deferred external SMTP setup on
-2026-10-25 so other preparation can continue. Production email authentication,
-delivery and end-to-end email flows remain pending. Production deployment stays
-disabled; email confirmation must not be bypassed to work around SMTP failures.
+## Release status
 
-Step 6 adds [production authentication and email safeguards](docs/production-authentication.md),
-managed Supabase email templates and guarded Auth configuration/read-back tools.
-Staging and production policies/templates are configured; external inbox delivery,
-email-flow acceptance and production acceptance remain pending. No production
-deployment is enabled.
+Reviewed 23 December 2026. The
+[pre-launch plan](docs/prelaunch-readiness.md) is the current source for release
+status and open decisions. The step documents linked below include dated
+checkpoints, and several still say production is disabled. Those statements
+describe the time they were written.
 
-Step 7 adds [protected staging deployment](docs/staging-deployment.md), exact-commit
-CI/hosting/database guards and a separate staging-only browser smoke. Staging is
-deployed at [uc-online-shop-staging.vercel.app](https://uc-online-shop-staging.vercel.app)
-(Vercel sign-in required). Initial Step 7 source `7f170f6` passed exact-commit
-CI/full-stack QA, 470 hosted checks across five roles, and a 15-check
-private-document probe.
-Private 5 MiB uploads work without passing files through Vercel functions.
-Automatic Git deployments remain off; temporary test bypasses are revoked and
-the production release block is unchanged. External SMTP acceptance is still
-deferred.
+| Area | Status |
+| --- | --- |
+| Production | Protected release `68d4b5d`. It is not open to the public. |
+| Staging | Deployed at [uc-online-shop-staging.vercel.app](https://uc-online-shop-staging.vercel.app). Vercel sign-in required. |
+| Account email | Confirmation and reset emails passed in Gmail on staging. One production reset email arrived in Spam, so inbox placement is unverified. |
+| Backups | Production is backed up daily to an encrypted vault on the operator's laptop. There is no second copy yet. |
+| Monitoring | Production is sampled every 15 minutes from the same laptop, with desktop alerts. |
 
-Step 8 adds [deployed end-to-end acceptance](docs/deployed-e2e-testing.md) via
-`npm run staging:e2e`: run-owned accounts, full hosted purchase workflow,
-direct-API security, concurrent reservation tests and accessibility scans.
-Current staging source `b277d3e` passed exact-commit CI, **455** regression tests,
-**326** hosted browser assertions, **253** API/Storage checks, **3** database race
-scenarios and **4** Realtime scenarios. All **16** accessibility scans have no
-confirmed violations after the measured contrast fixes. Temporary accounts/files
-were cleaned up and hosting bypasses revoked; shared staging data was preserved.
-Real inbox, physical-device and screen-reader acceptance remain separate gates;
-incomplete accessibility findings and small touch targets also need manual review.
-An automated pass does not enable production or complete those manual checks.
+`production.deploymentEnabled` is `true` in
+[`config/environments.json`](config/environments.json). This permits a release
+only on the registered Vercel production project, and only when
+`UC_APPROVED_RELEASE_SHA` matches the full commit being deployed. It does not make
+the site public. See
+[production release approval](docs/deployment-environment.md#production-release-approval).
+Vercel protection covers the web app and does not disable the Supabase API.
 
-Step 9 adds [encrypted database and separate file backups](docs/backup-and-recovery.md),
-isolated restoration drills, and [monitoring/incident runbooks](docs/monitoring-and-incidents.md).
-Backblaze B2 is the selected destination; incident alerts are intended for
-`ucmarketplace.security@gmail.com`. Sole owner `justinedupa2005` approved daily
-02:17 Asia/Manila backups with seven-day retention for **synthetic staging data
-only**; no deputy is assigned. The owner subsequently authorized a manual
-synthetic staging capture/restore and attested that staging contains only test
-data. Real-data capture and retention deletion remain unauthorized. Schedules and notifications remain
-disabled pending operator credentials, independent vault verification, activation
-and delivery setup. The permanent staging repository URL and ID are recorded;
-the owner reports successful initialization and integrity checks with format 2.
-`ops:verify` checks private destination/source access; `ops:cycle` captures the
-complete staging bundle and restores that exact vault backup in a new isolated
-container before writing encrypted restore evidence. Manual runs are independent
-of scheduling; protected jobs require the sole owner's explicit review. Cron
-triggers are not an unattended service while that review is required. The
-monitoring/alert-test workflow is prepared; Brevo is selected, with verified
-sender confirmed; dedicated API credential and delivery confirmation still pending.
-Native synthetic restoration passed **129** security assertions and recovered **6**
-files; read-only staging monitoring also worked. The latest
-[synthetic-only B2 drill](https://github.com/justinedupa2005/uc-marketplace/actions/runs/40888196486)
-passed: three generated images restored, private bucket/integrity checks,
-wrong-password denial and failed-producer rejection. These do not constitute
-operational backup or production-release sign-off.
+Do not accept real school IDs or real listings yet. These gates are open:
+
+- Confirm that the hosting plan is eligible for a real marketplace.
+- Approve the privacy policy and terms at `/policies`.
+- Approve a retention period and deletion process for school IDs.
+- Apply and test on staging the server-enforced limits for registration, uploads, chat and reports.
+- Keep a second, separately secured backup copy.
+- Verify production email delivery, including spam placement.
+- Finish the physical Android, iOS and screen-reader checks.
+
+Opening public access requires explicit owner approval.
+
+## Operations guides
+
+- [Free public launch](docs/free-launch.md): the ordered steps to apply, rehearse and
+  open the site on free plans.
+- [Deployment environment](docs/deployment-environment.md): variables, release
+  approval and recovery-secret rotation.
+- [Production authentication](docs/production-authentication.md): password and
+  email policy, managed Supabase templates and the guarded `auth:plan` and
+  `auth:configure` tools. Editing a template here does not change hosted emails
+  until the settings are applied to that environment.
+- [Staging deployment](docs/staging-deployment.md): exact-commit CI, hosting and
+  database guards. Automatic Git deployments are off.
+- [Deployed end-to-end tests](docs/deployed-e2e-testing.md): `npm run staging:e2e`
+  and the manual sign-off checklist. An automated pass does not complete the
+  manual checks.
+- [Backups and recovery](docs/backup-and-recovery.md): the staging backup tools,
+  approved for synthetic data only. `ops:verify` checks access. `ops:cycle`
+  captures the staging bundle and restores it in an isolated container. Hosted
+  jobs require the owner's review. Retention deletion is not authorized. The
+  production laptop backup is described in the
+  [pre-launch plan](docs/prelaunch-readiness.md#5-maintain-recoverability).
+- [Monitoring and incidents](docs/monitoring-and-incidents.md): staging monitoring
+  and email alerts, which remain off in `config/operations.json`.
+
+## Configuration names
 
 The app uses the existing `NEXT_PUBLIC_APP_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` names; do not add URL/key aliases.

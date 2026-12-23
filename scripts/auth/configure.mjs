@@ -7,10 +7,11 @@ import { PASSWORD_MIN_LENGTH, SUPABASE_PASSWORD_CHARACTERS } from "../../src/lib
 const root = fileURLToPath(new URL("../../", import.meta.url));
 export const registry = JSON.parse(await readFile(path.join(root, "config/environments.json"), "utf8"));
 export const contact = JSON.parse(await readFile(path.join(root, "config/authentication.json"), "utf8"));
+export const SIGNUP_LIMIT_HOOK = "pg-functions://postgres/private/limit_signups";
 export const templateFiles = Object.freeze({ confirmation: "confirmation-link.html", recovery: "recovery.html",
   email_change: "email-change.html", reauthentication: "reauthentication.html" });
-const subjects = { confirmation: "Confirm your UC Online Shop account", recovery: "Reset your UC Online Shop password",
-  email_change: "Confirm your UC Online Shop email change", reauthentication: "Verify your UC Online Shop password change" };
+const subjects = { confirmation: "Confirm your UC Marketplace account", recovery: "Reset your UC Marketplace password",
+  email_change: "Confirm your UC Marketplace email change", reauthentication: "Verify your UC Marketplace password change" };
 
 export function validateAuthTarget(mode, env, { apply = false } = {}) {
   if (!["staging", "production"].includes(mode) || env.APP_ENV === "production"
@@ -42,9 +43,11 @@ export function authPolicy(mode) {
     security_refresh_token_reuse_interval: 10,
     jwt_exp: 3600,
     smtp_max_frequency: 60,
-    rate_limit_email_sent: 30,
-    rate_limit_otp: 30,
-    rate_limit_verify: 30,
+    // Launch-day room for a whole class. Guesses: see docs/abuse-limits.md.
+    // The app calls Auth from its web host, so students share these per-address limits.
+    rate_limit_email_sent: 1000,
+    rate_limit_otp: 100,
+    rate_limit_verify: 100,
     rate_limit_token_refresh: 150,
     mailer_otp_length: 8,
     mailer_otp_exp: mode === "staging" ? 60 : 900,
@@ -59,7 +62,7 @@ export async function authTemplates(mode) {
   for (const [purpose, filename] of Object.entries(templateFiles)) {
     const file = mode === "staging" ? stagingFiles[purpose] ?? filename : filename;
     const content = await readFile(path.join(root, "supabase/templates", file), "utf8");
-    if (!content.includes(`mailto:${contact.supportEmail}`) || !content.includes("UC Online Shop")
+    if (!content.includes(`mailto:${contact.supportEmail}`) || !content.includes("UC Marketplace")
       || /__SUPPORT_EMAIL__|{{\s*\.Data|<script\b|<img\b/i.test(content)) throw new Error("Auth template requires review.");
     result[`mailer_subjects_${purpose}`] = subjects[purpose];
     result[`mailer_templates_${purpose}_content`] = content;
@@ -101,6 +104,11 @@ export function summarizeAuth(current, mode) {
     passwordReauthenticationRequired: current.security_update_password_require_reauthentication === true,
     refreshRotationEnabled: current.refresh_token_rotation_enabled === true,
     signupDisabled: current.disable_signup === true,
+    captchaEnabled: current.security_captcha_enabled === true,
+    emailOverflowHookEnabled: current.hook_send_email_enabled === true
+      && current.hook_send_email_uri === `https://${registry[mode].supabaseProjectRef}.supabase.co/functions/v1/send-auth-email`,
+    signupLimitHookEnabled: current.hook_before_user_created_enabled === true
+      && current.hook_before_user_created_uri === SIGNUP_LIMIT_HOOK,
     leakedPasswordProtectionEnabled: current.password_hibp_enabled === true,
     extraAuthProvidersEnabled: Object.entries(current).some(([name, value]) => /^external_.*_enabled$/.test(name) && name !== "external_email_enabled" && value === true),
     customSmtpConfigured: ["smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_admin_email"].every((name) => Boolean(current[name])),

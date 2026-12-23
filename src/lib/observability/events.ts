@@ -1,7 +1,7 @@
 const events = ["server_exception", "auth_request_failed", "email_request_failed", "database_request_failed", "storage_request_failed",
   "realtime_request_failed", "upstream_request_failed", "reservation_failed", "profile_upload_failed"] as const;
 export type OperationalEvent = typeof events[number];
-const codes = new Set(["42501", "23505", "23503", "23514", "40001", "40P01", "P0002", "PT409", "22023", "22P02", "57014", "53300",
+const codes = new Set(["42501", "23505", "23503", "23514", "40001", "40P01", "P0002", "PT409", "PT429", "22023", "22P02", "57014", "53300",
   "invalid_credentials", "over_request_rate_limit", "over_email_send_rate_limit", "email_not_confirmed", "signup_disabled", "email_address_not_authorized",
   "request_timeout", "unexpected_failure", "email_provider_disabled", "weak_password", "user_already_exists", "email_exists", "captcha_failed"]);
 const operations = new Set(["request", "accept", "reject", "cancel", "complete", "meetup", "conversation", "register", "recover", "resend", "login", "avatar"]);

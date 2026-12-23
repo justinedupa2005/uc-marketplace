@@ -195,7 +195,7 @@ export async function notify(report, env, fetcher = fetch) {
   const url = new URL(env.OPS_ALERT_WEBHOOK_URL);
   assert.equal(url.origin, policy.staging.alertWebhookOrigin); assert.equal(url.protocol, "https:"); assert.ok(!url.username && !url.password);
   const response = await fetcher(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(10000), headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ application: "UC Online Shop", environment: "staging", sampledAt: report.sampledAt, incidents: report.incidents }) });
+    body: JSON.stringify({ application: "UC Marketplace", environment: "staging", sampledAt: report.sampledAt, incidents: report.incidents }) });
   assert.ok(response.ok, "Alert delivery failed; do not silently retry.");
 }
 

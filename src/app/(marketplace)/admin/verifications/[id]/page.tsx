@@ -21,6 +21,7 @@ type VerificationRecord = {
   rejection_reason: string | null;
   submitted_at: string;
   reviewed_at: string | null;
+  document_deleted_at: string | null;
 };
 
 function formatDate(value: string) {
@@ -58,7 +59,7 @@ export default async function AdminVerificationDetailPage({
   const { data, error } = await supabase
     .from("verifications")
     .select(
-      "id, user_id, full_name_snapshot, student_id_number_snapshot, course_snapshot, year_level_snapshot, status, rejection_reason, submitted_at, reviewed_at",
+      "id, user_id, full_name_snapshot, student_id_number_snapshot, course_snapshot, year_level_snapshot, status, rejection_reason, submitted_at, reviewed_at, document_deleted_at",
     )
     .eq("id", id)
     .maybeSingle();
@@ -145,17 +146,25 @@ export default async function AdminVerificationDetailPage({
 
       <section aria-labelledby="document-heading" className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 id="document-heading" className="text-xl font-bold">Private school ID</h2>
-        <p className="mt-2 text-sm text-[#444653]">Only authorized administrators can view this image. It is not public.</p>
-        <div className="mt-5 flex min-h-64 items-center justify-center overflow-hidden rounded-lg border border-[#e4e4ec] bg-[#f2f3f8] p-3">
-          <Image
-            src={`/admin/verifications/${verification.id}/document`}
-            alt="Student-submitted school ID for verification review"
-            width={1000}
-            height={650}
-            unoptimized
-            className="max-h-[38rem] w-auto max-w-full object-contain"
-          />
-        </div>
+        {verification.document_deleted_at ? (
+          <p className="mt-2 text-sm text-[#444653]">
+            This image was deleted on {formatDate(verification.document_deleted_at)} under the retention policy. The review record is kept.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-[#444653]">Only authorized administrators can view this image. It is not public.</p>
+            <div className="mt-5 flex min-h-64 items-center justify-center overflow-hidden rounded-lg border border-[#e4e4ec] bg-[#f2f3f8] p-3">
+              <Image
+                src={`/admin/verifications/${verification.id}/document`}
+                alt="Student-submitted school ID for verification review"
+                width={1000}
+                height={650}
+                unoptimized
+                className="max-h-[38rem] w-auto max-w-full object-contain"
+              />
+            </div>
+          </>
+        )}
       </section>
 
       {verification.status === "pending" ? (

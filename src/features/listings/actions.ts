@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { isAbuseLimitError } from "@/lib/abuse-limits";
 import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
 
 const listingIdSchema = z.string().uuid();
@@ -103,7 +104,9 @@ export async function submitListingReport(
 
   if (error) {
     logActionFailure("report", error.code);
-    return invalidRequest("Unable to submit this report. Please try again.");
+    return invalidRequest(isAbuseLimitError(error)
+      ? "You've sent several reports recently. Please try again later, or contact support if this is urgent."
+      : "Unable to submit this report. Please try again.");
   }
 
   return {

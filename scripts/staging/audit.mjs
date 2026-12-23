@@ -25,6 +25,8 @@ export async function auditStaging(env = process.env) {
   let checks = 0;
   for (const file of NATIVE_CATALOG_CHECKS) {
     if (file === "messaging_security.sql" && pending.some((item) => item.name === "enable_secure_messaging_realtime")) continue;
+    // These assertions read tables that only this migration creates.
+    if (file === "abuse_limits_security.sql" && pending.some((item) => item.name === "enforce_abuse_limits")) continue;
     phase = `catalog ${file}`;
     // The Management API returns only the last statement's result. Execute
     // read-only catalog SELECTs individually so earlier assertions aren't lost.

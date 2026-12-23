@@ -7,8 +7,8 @@ import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = {
-  title: "Forgot Password | UC Exchange",
-  description: "Request a secure UC Exchange password reset link.",
+  title: "Forgot Password | UC Marketplace",
+  description: "Request a secure UC Marketplace password reset link.",
 };
 
 export default async function ForgotPasswordPage() {
@@ -22,7 +22,7 @@ export default async function ForgotPasswordPage() {
           className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]"
         >
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold tracking-[-0.02em]">

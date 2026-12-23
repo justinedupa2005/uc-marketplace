@@ -7,6 +7,8 @@ type Environment = Record<string, string | undefined>;
 export const APPLICATION_PUBLIC_VARIABLES = [
   "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_APP_URL",
 ] as const;
+// Optional: absent means the security check is switched off.
+export const OPTIONAL_PUBLIC_VARIABLES = ["NEXT_PUBLIC_TURNSTILE_SITE_KEY"] as const;
 // Exact documented Next.js framework metadata, not an arbitrary prefix bypass.
 // https://vercel.com/docs/environment-variables/framework-environment-variables
 // Vercel also injects public analytics/Speed Insights routing configuration:
@@ -51,12 +53,17 @@ export function validateDeploymentEnvironment(env: Environment) {
     } catch { /* Most public configuration is not a legacy JWT. */ }
     if (privileged) throw new Error("Privileged credentials must never be exposed through public environment variables.");
     // Vercel's public deployment metadata is not an application credential.
-    if (!(APPLICATION_PUBLIC_VARIABLES as readonly string[]).includes(name) && !VERCEL_PUBLIC_VARIABLES.includes(name)) {
+    if (!(APPLICATION_PUBLIC_VARIABLES as readonly string[]).includes(name) && !(OPTIONAL_PUBLIC_VARIABLES as readonly string[]).includes(name) && !VERCEL_PUBLIC_VARIABLES.includes(name)) {
       const publicName = /^[A-Z][A-Z0-9_]{0,100}$/.test(name) ? name : "[invalid variable name]";
       unknownPublicNames.push(publicName);
     }
   }
   if (unknownPublicNames.length) throw new Error(`Unreviewed public environment variable names: ${unknownPublicNames.sort().slice(0, 20).join(", ")}; use the application's existing variable names and never expose private credentials.`);
+  // Cloudflare's published 1x/2x/3x test keys always pass or fail.
+  const siteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  if (siteKey && !(mode === "production" ? /^0x[A-Za-z0-9_-]{16,}$/ : /^[0-3]x[A-Za-z0-9_-]{16,}$/).test(siteKey)) {
+    throw new Error("NEXT_PUBLIC_TURNSTILE_SITE_KEY must be a Cloudflare Turnstile site key, and never a test key in production.");
+  }
   if (env.EMAIL_CONFIRMATION_MODE !== undefined && !["code", "link"].includes(env.EMAIL_CONFIRMATION_MODE)) throw new Error("EMAIL_CONFIRMATION_MODE must be code or link.");
   if (mode !== "local" && !env.EMAIL_CONFIRMATION_MODE) throw new Error("Hosted deployments must explicitly configure EMAIL_CONFIRMATION_MODE.");
   if (env.AUTH_RECOVERY_SECRET && !isStrongRecoverySecret(env.AUTH_RECOVERY_SECRET)) throw new Error("AUTH_RECOVERY_SECRET must be 32-64 cryptographically random bytes encoded as hex, not a placeholder.");

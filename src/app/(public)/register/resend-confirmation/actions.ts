@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { getAppUrl } from "@/lib/auth/app-url";
+import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,15 +32,19 @@ export async function resendConfirmation(
     };
   }
 
+  const captcha = getCaptchaOptions(formData);
+  if (!captcha) return { status: "error", message: CAPTCHA_MESSAGE };
+
   const codeMode = usesCodeConfirmation();
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: result.data,
-      ...(!codeMode && {
-        options: { emailRedirectTo: `${getAppUrl()}/auth/confirm` },
-      }),
+      options: {
+        ...captcha,
+        ...(!codeMode && { emailRedirectTo: `${getAppUrl()}/auth/confirm` }),
+      },
     });
 
     if (
@@ -50,6 +55,10 @@ export async function resendConfirmation(
         status: "error",
         message: "Too many requests. Please wait before trying again.",
       };
+    }
+
+    if (error?.code === "captcha_failed") {
+      return { status: "error", message: CAPTCHA_MESSAGE };
     }
 
     if (error?.code === "email_address_not_authorized") {

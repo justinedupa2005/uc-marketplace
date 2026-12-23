@@ -78,17 +78,18 @@ test("stored bytes, MIME, extension and actual size must agree, and Storage fail
   assert.equal(await readPrivateImage({ ...bucket, async download() { assert.fail("A mismatched extension must not be downloaded"); } }, imagePath.replace(".png", ".jpg")), null);
 });
 
-function directFixture({ failAt = -1, throwAt = -1 } = {}) {
+function directFixture({ failAt = -1, throwAt = -1, message } = {}) {
   const uploaded = [];
   const removed = [];
   const policy = compile("src/features/uploads/private-images.ts");
   const api = compile("src/features/uploads/direct-upload.ts", {
+    "@/lib/abuse-limits": compile("src/lib/abuse-limits.ts"),
     "./private-images": policy,
     "@/lib/supabase/client": { createClient: () => ({ storage: { from: (bucket) => ({
       async upload(objectPath, file, options) {
         uploaded.push({ bucket, path: objectPath, file, options });
         if (uploaded.length - 1 === throwAt) throw new Error("private network response");
-        return { error: uploaded.length - 1 === failAt ? { name: "StorageApiError" } : null };
+        return { error: uploaded.length - 1 === failAt ? { name: "StorageApiError", message } : null };
       },
       async remove(paths) { removed.push(...paths); return { error: null }; },
     }) } }) },
@@ -100,7 +101,7 @@ test("direct uploads use the session client, fixed private bucket, immutable obj
   const fixture = directFixture();
   const file = image("image/png", PRIVATE_IMAGE_MAX_BYTES);
   assert.equal(await fixture.api.validateDirectImages([file]), true);
-  assert.equal(await fixture.api.uploadPrivateImages("student-verifications", [imagePath], [file]), true);
+  assert.equal(await fixture.api.uploadPrivateImages("student-verifications", [imagePath], [file]), "uploaded");
   assert.deepEqual(fixture.uploaded[0], { bucket: "student-verifications", path: imagePath, file, options: { contentType: "image/png", cacheControl: "0", upsert: false } });
   assert.deepEqual(fixture.removed, []);
   for (const files of [[], Array(6).fill(image()), [image("image/png", PRIVATE_IMAGE_MAX_BYTES + 1)], [image("text/html")], [image("image/png", 12, false)], [image("image/png", 0)]]) assert.equal(await fixture.api.validateDirectImages(files), false);
@@ -109,10 +110,16 @@ test("direct uploads use the session client, fixed private bucket, immutable obj
 test("partial and ambiguous upload failures clean up only this attempt's paths before any finalize", async () => {
   for (const options of [{ failAt: 1 }, { throwAt: 1 }]) {
     const fixture = directFixture(options);
-    assert.equal(await fixture.api.uploadPrivateImages("listing-images", [imagePath, imagePath.replace(nonce, parent)], [image(), image()]), false);
+    assert.equal(await fixture.api.uploadPrivateImages("listing-images", [imagePath, imagePath.replace(nonce, parent)], [image(), image()]), "failed");
     assert.deepEqual(fixture.removed, fixture.uploaded.map(({ path: objectPath }) => objectPath));
     assert.equal(fixture.uploaded.length, 2);
   }
+});
+
+test("an upload refused by the limit is reported as a limit after the same cleanup", async () => {
+  const fixture = directFixture({ failAt: 1, message: "Upload limit reached. Try again later." });
+  assert.equal(await fixture.api.uploadPrivateImages("listing-images", [imagePath, imagePath.replace(nonce, parent)], [image(), image()]), "limited");
+  assert.equal(fixture.removed.length, 2);
 });
 
 test("all three actual browser pipelines remove file bytes before calling either Server Action", async () => {

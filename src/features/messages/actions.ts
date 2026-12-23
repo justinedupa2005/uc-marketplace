@@ -7,6 +7,7 @@ import {
   MESSAGE_MAX_LENGTH,
   type ConversationMessage,
 } from "@/features/messages/utils";
+import { isAbuseLimitError } from "@/lib/abuse-limits";
 import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
 
 export type SendMessageState = {
@@ -59,7 +60,9 @@ export async function sendMessage(
       code: error?.code ?? "invalid_result",
     });
     return {
-      message: "Message could not be sent. Please try again.",
+      message: isAbuseLimitError(error)
+        ? "You're sending messages too quickly. Please wait a moment and try again."
+        : "Message could not be sent. Please try again.",
       error: true,
       sentMessage: null,
     };

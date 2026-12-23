@@ -9,7 +9,7 @@ import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
 import { CheckEmailForm } from "./check-email-form";
 
 export const metadata: Metadata = {
-  title: "Check Your Email | UC Exchange",
+  title: "Check Your Email | UC Marketplace",
   description: "Confirm your email address to finish registration.",
 };
 
@@ -25,7 +25,7 @@ export default async function CheckEmailPage() {
           className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]"
         >
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         <div

@@ -38,6 +38,7 @@ import { createListing, type CreateListingState } from "./actions";
 import { SellImagesSection } from "./_components/sell-images-section";
 import { useSellImages } from "./_hooks/use-sell-images";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
+import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
 import { PRIVATE_IMAGE_EXTENSIONS } from "@/features/uploads/private-images";
 import { cancelListingUpload, prepareListingUpload } from "./actions";
 
@@ -49,8 +50,10 @@ async function publishWithDirectUploads(previous: CreateListingState, formData: 
   if (!prepared.upload) return prepared;
   const { listingId, ownerId } = prepared.upload;
   const paths = files.map((file) => `${ownerId}/${listingId}/${crypto.randomUUID()}.${PRIVATE_IMAGE_EXTENSIONS[file.type]}`);
-  if (!(await uploadPrivateImages("listing-images", paths, files))) {
+  const uploaded = await uploadPrivateImages("listing-images", paths, files);
+  if (uploaded !== "uploaded") {
     const cleaned = await cancelListingUpload(listingId, prepared.submissionId, paths);
+    if (cleaned && uploaded === "limited") return { ...previous, message: `${UPLOAD_LIMIT_MESSAGE} Your listing was not published.`, fieldErrors: {} };
     return { ...previous, message: cleaned ? "An image could not be uploaded. Your listing was not published; please try again." : "Upload failed and cleanup is pending. Check My Items before trying again.", fieldErrors: { images: "Check your connection and retry." } };
   }
   const completion = new FormData();

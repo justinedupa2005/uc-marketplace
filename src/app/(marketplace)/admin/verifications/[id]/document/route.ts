@@ -32,12 +32,12 @@ export async function GET(
     return new Response(null, { status: 403, headers: noStoreHeaders });
   }
 
-  let verification: { document_path: string } | null = null;
+  let verification: { document_path: string; document_deleted_at: string | null } | null = null;
 
   try {
     const { data, error } = await auth.supabase
       .from("verifications")
-      .select("document_path")
+      .select("document_path, document_deleted_at")
       .eq("id", id)
       .maybeSingle();
 
@@ -52,6 +52,10 @@ export async function GET(
 
   if (!verification?.document_path) {
     return new Response(null, { status: 404, headers: noStoreHeaders });
+  }
+
+  if (verification.document_deleted_at) {
+    return new Response(null, { status: 410, headers: noStoreHeaders });
   }
 
   const extension = verification.document_path.split(".").at(-1)?.toLowerCase();

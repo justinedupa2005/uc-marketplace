@@ -40,10 +40,10 @@ export async function sendBrevoAlert(report, env, fetcher = fetch, test = false)
   const request = {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/json", "api-key": key },
-    body: JSON.stringify({ sender: { email: selected.alertSenderEmail, name: "UC Online Shop Operations" },
+    body: JSON.stringify({ sender: { email: selected.alertSenderEmail, name: "UC Marketplace Operations" },
       to: [{ email: selected.alertEmail }],
-      subject: test ? "[STAGING] UC Online Shop operational alert test" : "[STAGING] UC Online Shop operational alerts",
-      textContent: `UC Online Shop staging operations\n${test ? "This is the single requested synthetic delivery test." : "Investigate these operational signals in the private dashboards."}\nSampled at: ${report.sampledAt}\nSignals: ${report.incidents.join(", ")}\nNo student records, passwords, tokens or verification images are included.\nProduction deployment remains disabled.`,
+      subject: test ? "[STAGING] UC Marketplace operational alert test" : "[STAGING] UC Marketplace operational alerts",
+      textContent: `UC Marketplace staging operations\n${test ? "This is the single requested synthetic delivery test." : "Investigate these operational signals in the private dashboards."}\nSampled at: ${report.sampledAt}\nSignals: ${report.incidents.join(", ")}\nNo student records, passwords, tokens or verification images are included.\nProduction deployment remains disabled.`,
       tags: ["ucmarketplace-staging-operations", test ? "delivery-test" : "incident"] }),
   };
   let response;

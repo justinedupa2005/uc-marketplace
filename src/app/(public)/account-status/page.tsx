@@ -12,8 +12,8 @@ import { isAuthServiceUnavailable } from "@/lib/auth/errors";
 import { hasRecoveryMarker } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
-  title: "Account Status | UC Exchange",
-  description: "Review your UC Exchange account access status.",
+  title: "Account Status | UC Marketplace",
+  description: "Review your UC Marketplace account access status.",
 };
 
 export default async function AccountStatusPage() {
@@ -65,7 +65,7 @@ export default async function AccountStatusPage() {
           className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]"
         >
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         <div

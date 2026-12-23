@@ -1,4 +1,4 @@
-# UC Exchange pre-launch plan and evidence
+# UC Marketplace pre-launch plan and evidence
 
 Reviewed 23 December 2026. Keep production protected. The protected release
 is `68d4b5d`. The draft notices in this branch require review and a separate
@@ -42,6 +42,9 @@ Policies restrict access to owners and authorized reviewers, prevent
 replacement and protect submitted documents from ordinary deletion.
 An unsubmitted object may be removed after a confirmed rejection. An
 ambiguous upload outcome needs reconciliation before cleanup.
+
+A draft rule, deletion job and rehearsal are in
+[school ID retention](school-id-retention.md).
 
 **Open decision.** No production retention period has been approved.
 Do not accept real IDs or assume account closure or rejection deletes
@@ -135,6 +138,9 @@ in isolation. Never restore over production as a diagnostic step.
 Local review alerts start at 10 registrations overall, 20 retained uploads
 per owner, 60 messages per sender or five reports per reporter in 15 minutes.
 These initial thresholds are for triage. They do not reject requests.
+Server-enforced limits are written but not yet applied to staging or
+production. See [abuse limits](abuse-limits.md) for values and rollout, and
+[email overflow](email-overflow.md) for launch-day sign-up emails.
 Review legitimate bursts before intervening. Deleted uploads and failed
 attempts may be absent. Test server-enforced limits with concurrent clients
 and direct API calls on isolated fixtures before wider onboarding. Ensure
