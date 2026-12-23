@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { registry, applicationNames, vercelApi } from "./vercel.mjs";
+import { registry, applicationNames, optionalNames, vercelApi } from "./vercel.mjs";
 import { validateDeploymentEnvironment } from "../../src/lib/deployment-environment.ts";
 import { auditStaging } from "../staging/audit.mjs";
 
@@ -53,9 +53,10 @@ export function assertExactCi(runs, jobs, sha) {
 }
 
 export function assertEnvironment(records) {
-  assert.equal(records.length, applicationNames.length);
+  const expected = [...applicationNames, ...optionalNames.filter((name) => records.some((item) => item.key === name))];
+  assert.equal(records.length, expected.length);
   const values = {};
-  for (const name of applicationNames) {
+  for (const name of expected) {
     const matches = records.filter((item) => item.key === name);
     assert.equal(matches.length, 1);
     const item = matches[0];
@@ -63,7 +64,10 @@ export function assertEnvironment(records) {
     assert.ok(!item.gitBranch && !item.customEnvironmentIds?.length);
     if (name === "AUTH_RECOVERY_SECRET") {
       assert.ok(["sensitive", "secret"].includes(item.type), "Preserve the existing write-only recovery Secret.");
-    } else values[name] = item.value;
+    } else {
+      assert.equal(typeof item.value, "string", "Public configuration must be readable for review.");
+      values[name] = item.value;
+    }
   }
   // The hosting API deliberately cannot return a write-only Secret. Validate all
   // readable configuration without retrieving, replacing or rotating that value.
@@ -75,9 +79,9 @@ export function assertEnvironment(records) {
 
 function hostingEnvironment(projectId) {
   const records = vercelApi(`/v10/projects/${projectId}/env?${team}&decrypt=true`).envs;
-  assert.ok(Array.isArray(records) && records.length === applicationNames.length);
+  assert.ok(Array.isArray(records));
   for (const item of records) {
-    assert.ok(applicationNames.includes(item.key));
+    assert.ok([...applicationNames, ...optionalNames].includes(item.key));
     // Config list responses may remain encrypted even with decrypt=true. Read
     // each non-secret Config separately; NEVER request the recovery Secret.
     if (item.key !== "AUTH_RECOVERY_SECRET" && item.decrypted === false) {

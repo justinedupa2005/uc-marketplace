@@ -2,13 +2,15 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateDeploymentEnvironment } from "../../src/lib/deployment-environment.ts";
+import { OPTIONAL_PUBLIC_VARIABLES, validateDeploymentEnvironment } from "../../src/lib/deployment-environment.ts";
 import { isStrongRecoverySecret } from "../../src/lib/auth/recovery-secret.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 let phase = "configuration";
 export const registry = JSON.parse(await readFile(path.join(root, "config/environments.json"), "utf8"));
 export const applicationNames = ["APP_ENV", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_APP_URL", "AUTH_RECOVERY_SECRET", "EMAIL_CONFIRMATION_MODE"];
+// May be absent. Presence is checked against the same reviewed list as the build.
+export const optionalNames = OPTIONAL_PUBLIC_VARIABLES;
 
 export function assertProject(project, mode) {
   const selected = registry[mode];
@@ -91,7 +93,7 @@ async function main() {
   phase = "environment inventory";
   const records = api(`${endpoint}?${team}&decrypt=true`).envs;
   if (!Array.isArray(records)) throw new Error();
-  if (records.some((item) => !applicationNames.includes(item.key) || item.gitBranch || item.customEnvironmentIds?.length)) throw new Error("Review unexpected variables/overrides before configuration.");
+  if (records.some((item) => ![...applicationNames, ...optionalNames].includes(item.key) || item.gitBranch || item.customEnvironmentIds?.length)) throw new Error("Review unexpected variables/overrides before configuration.");
   const targets = mode === "staging" ? ["production", "preview"] : ["production"];
   if (["configure", "prepare"].includes(command)) {
     let input = "";

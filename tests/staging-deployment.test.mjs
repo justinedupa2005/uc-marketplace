@@ -58,6 +58,16 @@ test("hosting environment rejects production, operator keys, overrides and reada
   assert.throws(() => assertEnvironment([...records(), { key: "SUPABASE_SERVICE_ROLE_KEY" }]));
 });
 
+test("hosting environment accepts the optional security check key only when it is reviewed, readable and complete", () => {
+  const key = (patch = {}) => ({ ...records()[0], key: "NEXT_PUBLIC_TURNSTILE_SITE_KEY", value: `0x${"A".repeat(20)}`, ...patch });
+  assert.deepEqual(assertEnvironment([...records(), key()]), { environment: "staging", writeOnlyRecoverySecret: true });
+  for (const patch of [{ value: "not-a-site-key" }, { value: undefined }, { target: ["production"] }, { gitBranch: "feature/test" }]) {
+    assert.throws(() => assertEnvironment([...records(), key(patch)]));
+  }
+  assert.throws(() => assertEnvironment([...records(), key(), key()]));
+  assert.throws(() => assertEnvironment([...records().slice(1), key()]), "An optional name must not stand in for a required one.");
+});
+
 test("Vercel config preserves full Next.js server builds and disables automatic Git deploys", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.doesNotThrow(() => assertVercelConfig(config));
