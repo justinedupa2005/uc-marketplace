@@ -24,7 +24,8 @@ publicly. **Can wait** means soon after.
    step 5 deploy, because the function sends links, not codes. Run
    `npm.cmd run auth:plan -- staging`, then `auth:configure` to apply the new name.
 5. **Needed.** Create a free Cloudflare Turnstile widget for both site addresses.
-   Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, deploy staging, confirm the
+   Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel for both Production and Preview,
+   as a readable value and not a Sensitive one, deploy staging, confirm the
    check appears, and only then turn on CAPTCHA in Supabase. The other order
    locks everyone out of login.
 6. **Needed.** Staging sign-ups are normally off. Turn them on for this test and
