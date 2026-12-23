@@ -1,0 +1,10 @@
+{
+  "approved": false,
+  "productionEnabled": false,
+  "retentionDays": 30,
+  "cleanupGraceDays": 7,
+  "abandonedUploadHours": 24,
+  "backupExpiryDays": 7,
+  "stalePendingDays": 14,
+  "maxPerRun": 200
+}

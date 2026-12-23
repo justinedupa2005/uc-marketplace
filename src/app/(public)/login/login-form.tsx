@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { SecurityCheck } from "@/components/security-check";
 
 import { login, type LoginState } from "./actions";
 
@@ -99,6 +100,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           <FormNotification variant="error">{state.message}</FormNotification>
         </div>
       )}
+
+      <SecurityCheck attempt={state} />
 
       <button
         type="submit"

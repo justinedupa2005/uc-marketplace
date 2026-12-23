@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { STUDENT_REPORT_REASONS } from "@/features/moderation/rules";
 import type { ModerationActionResult, ReportKind } from "@/features/moderation/types";
+import { isAbuseLimitError } from "@/lib/abuse-limits";
 import { requireActiveAdmin, requireVerifiedActiveStudent } from "@/lib/auth/authorization";
 
 const uuid = z.string().uuid();
@@ -56,6 +57,7 @@ export async function submitStudentReport(
   });
   if (error || !data) {
     if (error) console.warn("Student report failed", { code: error.code });
+    if (isAbuseLimitError(error)) return failed("You've sent several reports recently. Please try again later, or contact support if this is urgent.");
     return failed("Unable to submit this report. Check that the student is still eligible, then try again.");
   }
   revalidatePath("/admin/reports");

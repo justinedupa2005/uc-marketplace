@@ -1,13 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 
 import { prepareVerificationUpload, submitStudentVerification, type VerificationActionState } from "./actions";
 import { isSupportedSchoolIdImage } from "./validation";
+import { schoolIdRetentionNotice } from "@/features/verification/retention-notice";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
+import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
 import { PRIVATE_IMAGE_EXTENSIONS } from "@/features/uploads/private-images";
 
 const initialState: VerificationActionState = { message: null };
@@ -22,8 +25,9 @@ async function verifyWithDirectUpload(previous: VerificationActionState, formDat
   if (!prepared.upload) return prepared;
   const { ownerId, verificationId } = prepared.upload;
   const path = `${ownerId}/${verificationId}/student-id.${PRIVATE_IMAGE_EXTENSIONS[file.type]}`;
-  if (!(await uploadPrivateImages("student-verifications", [path], [file]))) {
-    return { message: "We couldn't upload your school ID. Check your connection and retry." };
+  const uploaded = await uploadPrivateImages("student-verifications", [path], [file]);
+  if (uploaded !== "uploaded") {
+    return { message: uploaded === "limited" ? UPLOAD_LIMIT_MESSAGE : "We couldn't upload your school ID. Check your connection and retry." };
   }
   formData.set("verificationId", verificationId);
   formData.set("documentPath", path);
@@ -131,6 +135,10 @@ export function VerificationForm() {
 
       <section className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-bold">Privacy notice</h2>
+        <p className="mt-3 text-sm leading-6">
+          Do not upload a real ID during testing. {schoolIdRetentionNotice().form}
+          Read the <Link href="/policies#privacy" className="text-[#0038a8] underline">privacy policy</Link> for deletion requests.
+        </p>
         <p className="mt-3 text-sm leading-6 text-[#444653]">
           Your school ID image is used to verify your student identity for this
           marketplace. It is stored in a private bucket and can be accessed by

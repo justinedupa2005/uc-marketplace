@@ -9,6 +9,8 @@ import { hasMatchingListingImageSignature } from "@/features/listings/validation
 import { canEditProfileIdentity, canEditProfileYear, getAvatarFileError, isOwnedAvatarPath } from "@/features/profiles/rules";
 import type { ProfileActionState } from "@/features/profiles/types";
 import { changePasswordSchema, getProfileFieldErrors, profileDetailsSchema } from "@/features/profiles/validation";
+import { isUploadLimitError, UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
+import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { parseAuthorizationProfile, requireActiveProfile, requireAuthenticatedProfile } from "@/lib/auth/authorization";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { reportOperationalEvent } from "@/lib/observability/events";
@@ -98,7 +100,7 @@ export async function uploadAvatar(_previous: ProfileActionState, formData: Form
     const { error: uploadError } = await supabase.storage.from("avatars").upload(newPath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
     if (uploadError) {
       reportOperationalEvent("profile_upload_failed", { operation: "avatar" });
-      return failure("Unable to upload your profile photo. Please try again.");
+      return failure(isUploadLimitError(uploadError) ? UPLOAD_LIMIT_MESSAGE : "Unable to upload your profile photo. Please try again.");
     }
     cleanup = { supabase, userId: user.id, path: newPath };
     let update = supabase.from("profiles").update({ avatar_path: newPath }).eq("id", user.id);
@@ -151,6 +153,8 @@ export async function changePassword(_previous: ProfileActionState, formData: Fo
     });
     if (!parsed.success) return failure("Check your password details and try again.", getProfileFieldErrors(parsed.error));
     if (!user.email) return failure("Password changes are unavailable for this account. Use the account recovery flow.");
+    const captcha = getCaptchaOptions(formData);
+    if (!captcha) return failure(CAPTCHA_MESSAGE);
     // Some Auth deployments ignore current_password unless their setting is
     // enabled. Verify it through Auth independently without replacing the
     // current SSR cookies or retaining a second sign-in session.
@@ -158,9 +162,10 @@ export async function changePassword(_previous: ProfileActionState, formData: Fo
       process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
     );
-    const confirmed = await verifier.auth.signInWithPassword({ email: user.email, password: parsed.data.currentPassword });
+    const confirmed = await verifier.auth.signInWithPassword({ email: user.email, password: parsed.data.currentPassword, options: captcha });
     if (confirmed.error || confirmed.data.user?.id !== user.id) {
       if (confirmed.data.session) await verifier.auth.signOut({ scope: "local" });
+      if (confirmed.error?.code === "captcha_failed") return failure(CAPTCHA_MESSAGE);
       return failure(confirmed.error?.code === "over_request_rate_limit" ? "Too many attempts. Please wait and try again." : "Your current password could not be confirmed. Check it and try again.", { currentPassword: ["Enter your current password."] });
     }
     const signedOut = await verifier.auth.signOut({ scope: "local" });

@@ -5,6 +5,7 @@ export const DATABASE_BOOTSTRAP = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
+  create role supabase_auth_admin nologin;
   -- Emulate the empty publication supplied by real Supabase. Only a reviewed
   -- app migration adds tables; this does not simulate Realtime delivery.
   create publication supabase_realtime;
@@ -45,6 +46,7 @@ export const DATABASE_BOOTSTRAP = `
     owner uuid,
     owner_id text,
     metadata jsonb,
+    version text,
     created_at timestamptz default now(),
     updated_at timestamptz default now(),
     unique(bucket_id, name)

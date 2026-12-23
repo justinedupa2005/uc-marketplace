@@ -8,11 +8,11 @@ export default function LandingPage() {
         <header className="flex items-center justify-center md:justify-start">
           <Link
             href="/"
-            aria-label="UC Exchange home"
+            aria-label="UC Marketplace home"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-[#002576] sm:text-base"
           >
             <Image src="/assets/app/brand.svg" alt="" width={22} height={18} priority />
-            <span>UC Exchange</span>
+            <span>UC Marketplace</span>
           </Link>
         </header>
 

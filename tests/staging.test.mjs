@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomBytes } from "node:crypto";
 import { validateDeploymentEnvironment } from "../src/lib/deployment-environment.ts";
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import robots from "../src/app/robots.ts";
 import { createManagementApi, fixtureStoragePaths, loadMigrations, migrationQuery, planMigrations, registry, staging, validateFixtureCredentials, validateStagingTarget, verifyStagingProject } from "../scripts/staging/lib.mjs";
+import { auditStaging } from "../scripts/staging/audit.mjs";
+import { DATABASE_BOOTSTRAP } from "../scripts/qa/lib/database-bootstrap.mjs";
 
 const operator = { STAGING_PROJECT_REF: staging.supabaseProjectRef, STAGING_ALLOW_MUTATIONS: "1", STAGING_MANAGEMENT_TOKEN: "private-test-token" };
 const application = { APP_ENV: "staging", NEXT_PUBLIC_SUPABASE_URL: `https://${staging.supabaseProjectRef}.supabase.co`,
@@ -73,13 +78,34 @@ test("staging API pins HTTPS target, rejects redirects, bounds time and withhold
 });
 test("staging migration plan detects edits, unknown history and out-of-order changes", async () => {
   const migrations = await loadMigrations();
-  assert.equal(migrations.length, 20);
-  assert.equal(planMigrations(migrations, []).length, 20);
+  assert.equal(migrations.length, 23);
+  assert.equal(planMigrations(migrations, []).length, 23);
   const first = { version: migrations[0].version, checksum: migrations[0].checksum };
-  assert.equal(planMigrations(migrations, [first]).length, 19);
+  assert.equal(planMigrations(migrations, [first]).length, 22);
   assert.throws(() => planMigrations(migrations, [{ ...first, checksum: "wrong" }]), /drift/);
   assert.throws(() => planMigrations(migrations, [{ version: "19000101000000", checksum: "a" }]), /drift/);
   assert.throws(() => planMigrations(migrations, [migrations[1]]), /Out-of-order/);
+});
+test("the audit that runs before migrating passes with the launch migrations pending and once they are applied", async (t) => {
+  const database = await PGlite.create({ extensions: { pgcrypto, pg_trgm } });
+  t.after(() => database.close());
+  await database.exec(`${DATABASE_BOOTSTRAP}
+    create schema supabase_migrations;
+    create table supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
+    create table supabase_migrations.uc_staging_checksums (version text primary key, checksum text not null);`);
+  t.mock.method(console, "log", () => {});
+  t.mock.method(globalThis, "fetch", async (url, options) => ({ ok: true, json: async () => (url.endsWith("/read-only")
+    ? (await database.query(JSON.parse(options.body).query)).rows
+    : { id: staging.supabaseProjectRef, name: staging.supabaseProjectName, status: "ACTIVE_HEALTHY" }) }));
+  const migrations = await loadMigrations();
+  const launch = migrations.findIndex((item) => item.name === "enforce_abuse_limits");
+  for (const item of migrations.slice(0, launch)) await database.exec(migrationQuery(item));
+  const before = await auditStaging(operator);
+  assert.deepEqual([before.applied, before.pending], [launch, migrations.length - launch]);
+  for (const item of migrations.slice(launch)) await database.exec(migrationQuery(item));
+  const after = await auditStaging(operator);
+  assert.deepEqual([after.applied, after.pending], [migrations.length, 0]);
+  assert.ok(after.catalogAssertions > before.catalogAssertions, "The abuse limit assertions must run once the migration is applied.");
 });
 test("every staging migration records its original SQL and checksum inside its transaction", async () => {
   for (const item of await loadMigrations()) {

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const publicVariables = new Set(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_APP_URL", "NODE_ENV"]);
+const publicVariables = new Set(["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "NODE_ENV"]);
 const privateVariable = /(?:SERVICE_ROLE|SUPABASE_SECRET|DATABASE_URL|DB_PASSWORD|DATABASE_PASSWORD|PRIVATE_KEY|ADMIN_PASSWORD)/i;
 const mockDataName = /^(?:mock|fake|dummy|sample)(?:Profiles?|Listings?|Favorites?|Messages?|Reservations?|Meetups?|Notifications?|Reports?|Users?|Dashboard)(?:Data)?$/i;
 const posix = (value) => value.replaceAll("\\", "/");

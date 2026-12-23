@@ -40,6 +40,7 @@ import {
 import { prepareListingEditUpload, updateListing, type UpdateListingState } from "./actions";
 import { useEditableListingImages } from "./_hooks/use-editable-listing-images";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
+import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
 import { PRIVATE_IMAGE_EXTENSIONS } from "@/features/uploads/private-images";
 
 async function saveWithDirectUploads(previous: UpdateListingState, formData: FormData): Promise<UpdateListingState> {
@@ -51,7 +52,9 @@ async function saveWithDirectUploads(previous: UpdateListingState, formData: For
     const prepared = await prepareListingEditUpload(formData);
     if (!prepared.ownerId) return { message: prepared.message ?? "Unable to verify your listing.", fieldErrors: {} };
     paths = files.map((file) => `${prepared.ownerId}/${formData.get("listingId")}/${crypto.randomUUID()}.${PRIVATE_IMAGE_EXTENSIONS[file.type]}`);
-    if (!(await uploadPrivateImages("listing-images", paths, files))) return { message: "A new image could not be uploaded. Check your connection and retry.", fieldErrors: { images: "Image upload failed." } };
+    const uploaded = await uploadPrivateImages("listing-images", paths, files);
+    if (uploaded === "limited") return { message: UPLOAD_LIMIT_MESSAGE, fieldErrors: {} };
+    if (uploaded !== "uploaded") return { message: "A new image could not be uploaded. Check your connection and retry.", fieldErrors: { images: "Image upload failed." } };
   }
   formData.set("newImagePaths", JSON.stringify(paths));
   return updateListing(previous, formData);

@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 
 import { NavigationLink } from "@/components/navigation-blocker";
+import { SecurityCheck } from "@/components/security-check";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
@@ -132,6 +133,7 @@ export function ChangePasswordForm() {
               <FieldError id="profile-password-nonce-error" message={errorFor("nonce")} />
             </div>
           )}
+          <SecurityCheck attempt={state} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={pending} className="min-h-11 px-5 text-sm">{pending ? "Updating password..." : "Change Password"}</Button>
             <NavigationLink href="/profile" className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold text-[#002576] hover:bg-[#e6eeff]">Cancel</NavigationLink>

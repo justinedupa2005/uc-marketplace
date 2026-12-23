@@ -8,7 +8,7 @@ import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
 import { ResendConfirmationForm } from "./resend-confirmation-form";
 
 export const metadata: Metadata = {
-  title: "Resend Confirmation | UC Exchange",
+  title: "Resend Confirmation | UC Marketplace",
   description: "Request a new account confirmation email.",
 };
 
@@ -24,7 +24,7 @@ export default async function ResendConfirmationPage() {
           className="inline-flex items-center gap-2 text-sm font-bold text-[#002576]"
         >
           <Image src="/assets/app/brand.svg" alt="" width={22} height={18} />
-          UC Exchange
+          UC Marketplace
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold tracking-[-0.02em]">

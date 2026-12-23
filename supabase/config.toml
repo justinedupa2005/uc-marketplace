@@ -233,19 +233,19 @@ otp_length = 8
 otp_expiry = 60
 
 [auth.email.template.confirmation]
-subject = "Confirm your UC Online Shop account"
+subject = "Confirm your UC Marketplace account"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your UC Online Shop password"
+subject = "Reset your UC Marketplace password"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirm your UC Online Shop email change"
+subject = "Confirm your UC Marketplace email change"
 content_path = "./supabase/templates/email-change.html"
 
 [auth.email.template.reauthentication]
-subject = "Verify your UC Online Shop password change"
+subject = "Verify your UC Marketplace password change"
 content_path = "./supabase/templates/reauthentication.html"
 
 # Use a production-ready SMTP server
@@ -396,6 +396,11 @@ policy = "per_worker"
 inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
+
+# Supabase Auth calls this before a student has a session. The function checks
+# the hook signature itself.
+[functions.send-auth-email]
+verify_jwt = false
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"

@@ -1,0 +1,20 @@
+// The database enforces every limit. These helpers only recognize its refusal,
+// so people see "wait" instead of a generic failure.
+type LimitError = { code?: unknown; message?: unknown } | null | undefined;
+
+export const UPLOAD_LIMIT_MESSAGE =
+  "You've reached the upload limit for now. Please try again later.";
+
+export function isAbuseLimitError(error: LimitError) {
+  return error?.code === "PT429";
+}
+
+// Supabase Auth forwards only the hook's message.
+export function isDailySignupLimitError(error: LimitError) {
+  return typeof error?.message === "string" && error.message.startsWith("Daily sign-up places are full");
+}
+
+// Storage does not forward the database code, only its message.
+export function isUploadLimitError(error: LimitError) {
+  return typeof error?.message === "string" && error.message.startsWith("Upload limit reached");
+}

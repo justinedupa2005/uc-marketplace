@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { contentAlerts, tabToModalControl } from "./qa-helpers";
 
+test("students can review policies before submitting any data", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByRole("link", { name: "privacy policy" }).click();
+  await expect(page).toHaveURL(/\/policies#privacy$/);
+  await expect(page.getByRole("heading", { name: "Storage and deletion" })).toBeVisible();
+  await page.getByRole("link", { name: "Terms and conditions" }).click();
+  await expect(page).toHaveURL(/\/policies#terms$/);
+  await expect(page.getByRole("heading", { name: "Transactions and disputes" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ucmarketplace.security@gmail.com" })).toHaveAttribute("href", "mailto:ucmarketplace.security@gmail.com");
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: "Privacy and marketplace terms" })).toHaveAttribute("href", "/policies");
+});
+
 test("application error assertions exclude the framework route announcer but retain real errors", async ({ page }) => {
   await page.setContent('<main><h1>QA alert scope</h1></main><next-route-announcer></next-route-announcer>');
   await page.locator("next-route-announcer").evaluate((host) => {

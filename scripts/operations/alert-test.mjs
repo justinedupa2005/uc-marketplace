@@ -15,7 +15,7 @@ export async function testAlert(env, fetcher = fetch) {
   assert.equal(url.protocol, "https:"); assert.equal(url.origin, policy.staging.alertWebhookOrigin);
   assert.ok(!url.username && !url.password && !url.hash);
   const response = await fetcher(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ application: "UC Online Shop", environment: "staging",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ application: "UC Marketplace", environment: "staging",
       test: true, recipient: policy.staging.alertEmail, sampledAt: new Date().toISOString(), incidents: ["OPS_TEST_ALERT"] }) });
   assert.ok(response.ok, "The alert provider did not accept the test; no automatic retry.");
   return { environment: "staging", providerAccepted: true, inboxDeliveryConfirmed: false, productionTouched: false };

@@ -132,9 +132,24 @@ async function runImagePublicationRace(context) {
   }
 }
 
+/** Parallel callers must share one allowance, never each see the last free slot. */
+export async function runAbuseLimitRace({ accounts, pool }) {
+  const parameters = ["avatar", accounts.competitor.id];
+  const used = "select count(*)::int as count from private.abuse_events where action=$1 and user_id=$2 and occurred_at>clock_timestamp()-interval '24 hours'";
+  const limit = (await pool.query("select max_events from private.abuse_limits where action='avatar' and window_seconds=86400")).rows[0].max_events;
+  const before = (await pool.query(used, parameters)).rows[0].count;
+  assert.ok(before < limit, "The abuse race needs a fixture with unused allowance.");
+  const results = await Promise.all(Array.from({ length: limit + 10 }, () =>
+    pool.query("select private.record_abuse_event($1,$2) as allowed", parameters)));
+  assert.equal(results.filter(({ rows }) => rows[0].allowed).length, limit - before, "Parallel requests must stop exactly at the limit.");
+  assert.equal((await pool.query(used, parameters)).rows[0].count, limit, "Refused requests must not be counted.");
+  await pool.query("delete from private.abuse_events where action=$1 and user_id=$2", parameters);
+}
+
 export async function runConcurrencyChecks(context) {
   assert.ok(context.config.databaseUrl, "Real concurrency cannot run in the embedded emulator.");
   await runImagePublicationRace(context);
+  await runAbuseLimitRace(context);
   const { accounts, pool } = context;
   const listingId = await publishRaceListing(context);
   const requests = await Promise.all([accounts.buyer, accounts.competitor].map(async (account) => requireResult(await account.client.rpc("request_reservation", { p_listing_id: listingId, p_message: "QA concurrent acceptance request." }), "Concurrency request")));
@@ -157,6 +172,6 @@ export async function runConcurrencyChecks(context) {
   assert.deepEqual(final, { listing_status: "sold", reservation_status: "completed", meetup_status: "completed" });
   const duplicateEvents = await pool.query("select user_id,event_key from public.notifications where listing_id=$1 group by user_id,event_key having count(*)>1", [listingId]);
   assert.equal(duplicateEvents.rowCount, 0, "Race retries must not duplicate notification events.");
-  console.log("Real PostgreSQL concurrency: all three race scenarios passed (image publication, competing acceptance, repeated atomic sale completion); stale state and recipient/event uniqueness verified.");
-  return 3;
+  console.log("Real PostgreSQL concurrency: all four race scenarios passed (image publication, abuse limits, competing acceptance, repeated atomic sale completion); stale state and recipient/event uniqueness verified.");
+  return 4;
 }

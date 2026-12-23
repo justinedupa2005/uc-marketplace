@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { SecurityCheck } from "@/components/security-check";
 import { COURSE_OPTIONS, YEAR_LEVEL_OPTIONS } from "@/lib/auth/options";
 
 import { register, type RegistrationState } from "./actions";
@@ -212,6 +213,8 @@ export function RegisterForm() {
           <FormNotification variant="error">{state.message}</FormNotification>
         </div>
       )}
+
+      <SecurityCheck attempt={state} />
 
       <button
         type="submit"

@@ -54,6 +54,9 @@ as private, do not upload it, and do not restore a hosted student-database targe
 to local development. The safe committed `.env.example` contains no credentials
 and is intentionally insufficient for a valid deployment.
 
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is optional and public. Leave it unset until the
+[sign-up security check](abuse-limits.md#switch-it-on) is ready.
+
 Local recovery keys are generated once, then preserved, including quoted existing
 values. Invalid or duplicate recovery assignments require review; setup never
 silently rotates them. Local captured email is not proof of external delivery.

@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { getAppUrl } from "@/lib/auth/app-url";
+import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { createClient } from "@/lib/supabase/server";
 import { reportOperationalEvent } from "@/lib/observability/events";
 
@@ -39,6 +40,9 @@ export async function requestPasswordReset(
     };
   }
 
+  const captcha = getCaptchaOptions(formData);
+  if (!captcha) return { status: "error", message: CAPTCHA_MESSAGE };
+
   try {
     const appUrl = getAppUrl();
     const supabase = await createClient();
@@ -46,11 +50,15 @@ export async function requestPasswordReset(
       result.data.email,
       {
         redirectTo: `${appUrl}/auth/recovery`,
+        ...captcha,
       },
     );
 
     if (error) {
       reportOperationalEvent("email_request_failed", { operation: "recover", code: error.code, status: error.status });
+
+      // The check runs before any account lookup, so this reveals nothing.
+      if (error.code === "captcha_failed") return { status: "error", message: CAPTCHA_MESSAGE };
 
       // Keep the response indistinguishable for registered and unregistered
       // addresses. Operational details remain server-side only.
