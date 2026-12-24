@@ -104,6 +104,19 @@ test("a full day of free sign-up emails invites the student back tomorrow", asyn
   });
 });
 
+test("a sign-up undone because its email failed says so and invites a retry", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL }, async () => {
+    for (const [error, expected] of [
+      [{ status: 500, message: "Unexpected status code returned from hook: 500" }, /confirmation email.*no account was created.*register again/],
+      [{ status: 422, code: "hook_timeout", message: "Failed to reach hook" }, /confirmation email.*no account was created/],
+      [{ status: 500, message: "Database error saving new user" }, /^Registration was unsuccessful/],
+    ]) {
+      globalThis[fixtureKey] = { client: { auth: { async signUp() { return { data: {}, error }; } } } };
+      assert.match((await register({ message: null }, form(registration))).message, expected);
+    }
+  });
+});
+
 const captchaForms = [
   ["signUp", (extra) => register({ message: null }, form({ ...registration, ...extra }))],
   ["signInWithPassword", (extra) => login({ message: null }, form({ email: registration.email, password, ...extra }))],

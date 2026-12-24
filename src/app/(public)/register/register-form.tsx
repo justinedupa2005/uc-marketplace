@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
@@ -23,6 +23,13 @@ export function RegisterForm() {
   return (
     <form
       action={formAction}
+      onSubmit={(event) => {
+        // React empties a form after its action. Submitting it ourselves keeps
+        // what the student typed when registration is refused.
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
       className="mt-7 space-y-4"
       onInvalid={(event) => {
         const field = event.currentTarget.querySelector(":invalid");
@@ -170,7 +177,7 @@ export function RegisterForm() {
       </div>
 
       <p id="password-requirements" className="text-xs leading-5 text-[#5b6070]">
-        Use at least 12 characters with uppercase, lowercase, a number, and a symbol.
+        Use at least 12 characters with uppercase, lowercase, a number, and a symbol such as ! or ?. Passwords suggested by your browser may need a symbol added.
       </p>
 
       <div>

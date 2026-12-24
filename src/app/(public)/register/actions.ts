@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { isDailySignupLimitError } from "@/lib/abuse-limits";
+import { isDailySignupLimitError, isEmailHookError } from "@/lib/abuse-limits";
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
@@ -109,6 +109,13 @@ export async function register(
         return {
           message:
             "Today's sign-up places are full. Your details are fine and no account was created. Please come back and register tomorrow.",
+        };
+      }
+
+      if (isEmailHookError(error)) {
+        return {
+          message:
+            "We couldn't send your confirmation email, so no account was created. Your details are fine. Please wait a minute and register again.",
         };
       }
 

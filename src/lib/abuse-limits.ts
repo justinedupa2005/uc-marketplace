@@ -14,6 +14,12 @@ export function isDailySignupLimitError(error: LimitError) {
   return typeof error?.message === "string" && error.message.startsWith("Daily sign-up places are full");
 }
 
+// Supabase Auth undoes the sign-up when its Send Email hook fails or is too slow.
+export function isEmailHookError(error: LimitError) {
+  return error?.code === "hook_timeout" || error?.code === "hook_timeout_after_retry"
+    || (typeof error?.message === "string" && /^Unexpected status code returned from hook\b/.test(error.message));
+}
+
 // Storage does not forward the database code, only its message.
 export function isUploadLimitError(error: LimitError) {
   return typeof error?.message === "string" && error.message.startsWith("Upload limit reached");

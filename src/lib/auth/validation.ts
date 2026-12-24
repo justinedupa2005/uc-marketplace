@@ -16,7 +16,7 @@ export const passwordSchema = z
   .regex(/[A-Z]/, "Password must include an uppercase letter.")
   .regex(/[0-9]/, "Password must include a number.")
   .refine((value) => [...value].some((character) => PASSWORD_SYMBOLS.includes(character)),
-    "Password must include a supported symbol, not just whitespace.");
+    "Add a symbol to your password, such as ! or ?.");
 
 export const registrationSchema = z
   .object({

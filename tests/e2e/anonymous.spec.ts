@@ -183,6 +183,26 @@ test("registration validation keeps the first invalid field and its label visibl
   await expect(page.getByText("Full name", { exact: true })).toBeInViewport({ ratio: 1 });
 });
 
+test("a refused registration keeps what the student typed", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Synthetic Student");
+  await page.getByLabel("Student ID number").fill("TEST-1234");
+  const course = page.getByLabel("Course");
+  await course.selectOption({ index: 1 });
+  const chosen = await course.inputValue();
+  await page.getByLabel("Year level").selectOption({ index: 1 });
+  await page.getByLabel("Email address").fill("student@example.test");
+  // Long enough for the browser, but refused by the server before Auth is called.
+  await page.getByLabel("Password", { exact: true }).fill("NoSymbolHere12");
+  await page.getByLabel("Confirm password", { exact: true }).fill("NoSymbolHere12");
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(page.getByText("Add a symbol to your password")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toHaveValue("Synthetic Student");
+  await expect(page.getByLabel("Student ID number")).toHaveValue("TEST-1234");
+  await expect(course).toHaveValue(chosen);
+  await expect(page.getByLabel("Email address")).toHaveValue("student@example.test");
+});
+
 test("login controls support keyboard and password visibility without submitting", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
