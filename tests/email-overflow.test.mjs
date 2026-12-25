@@ -47,7 +47,8 @@ async function run(payload, { reservations = [], brevo = () => 201, ses = () => 
   try {
     const handler = createHandler({ ...config, ...overrides }, { fetch: fetcher, sesFetch, defer: (work) => deferred.push(work), now: () => now });
     const response = await handler(request);
-    await Promise.all(deferred);
+    // Counting can queue an owner alert of its own.
+    while (deferred.length) await Promise.all(deferred.splice(0));
     return { status: response.status, sent, reserved, logs, student: sent.filter(({ to }) => to !== config.ownerEmail), owner: sent.filter(({ to }) => to === config.ownerEmail) };
   } finally { console.error = original; }
 }
@@ -108,6 +109,43 @@ test("the free-only launch sends everything through the free provider and tells 
   const down = await run(signup, { reservations: [route("free"), route("delayed")], brevo: (body) => body.to[0].email === config.ownerEmail ? 201 : 500, overrides: free });
   assert.equal(down.status, 500);
   assert.match(down.owner[0].subject, /Free email provider failed/);
+});
+
+test("with one provider, slow or failed counting never holds up the student's email", async () => {
+  let release;
+  const counting = new Promise((resolve) => { release = resolve; });
+  const calls = [], deferred = [];
+  const handler = createHandler({ ...config, sesRegion: "" }, { now: () => now, defer: (work) => deferred.push(work), sesFetch: () => assert.fail("SES is not set up"),
+    fetch: async (input) => {
+      calls.push(String(input).split("/").at(-1));
+      if (!String(input).endsWith("reserve_auth_email")) return new Response(null, { status: 201 });
+      await counting;
+      return Response.json(route("free"));
+    } });
+  assert.equal((await handler(signed(signup))).status, 200);
+  assert.deepEqual(calls.sort(), ["email", "reserve_auth_email"]);
+  release();
+  await Promise.all(deferred);
+
+  const uncounted = await run(signup, { overrides: { sesRegion: "" } });
+  assert.equal(uncounted.status, 200);
+  assert.deepEqual(uncounted.student.map(({ via }) => via), ["brevo"]);
+  assert.deepEqual(uncounted.logs, [["Account email not counted", { code: "DATABASE_UNREACHABLE" }]]);
+});
+
+test("a failed send logs which step ran out of time and nothing private", async () => {
+  const forStudent = (error) => (body) => {
+    if (JSON.stringify(body).includes(config.ownerEmail)) return 201;
+    throw error;
+  };
+  const timedOut = forStudent(new DOMException("student@example.test synthetic-hash", "TimeoutError"));
+  const only = await run(signup, { reservations: [route("free")], brevo: timedOut, overrides: { sesRegion: "" } });
+  assert.equal(only.status, 500);
+  assert.deepEqual(only.logs, [["Account email failed", { code: "BREVO_TIMED_OUT" }]]);
+  const both = await run(signup, { reservations: [route("free"), route("paid")], brevo: timedOut, ses: timedOut });
+  assert.deepEqual(both.logs, [["Account email failed", { code: "SES_TIMED_OUT" }]]);
+  const unreachable = await run(signup, { reservations: [route("free")], brevo: forStudent(new Error("student@example.test")), overrides: { sesRegion: "" } });
+  assert.deepEqual(unreachable.logs, [["Account email failed", { code: "BREVO_UNREACHABLE" }]]);
 });
 
 test("before the paid provider is set up, overflow falls back to the free provider", async () => {

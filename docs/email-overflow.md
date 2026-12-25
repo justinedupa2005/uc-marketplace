@@ -85,7 +85,18 @@ also set `EMAIL_CONFIRMATION_MODE` back to `code` and redeploy.
 If Brevo itself is down, the student is asked to try again. There is no second
 free provider in this draft.
 
+Supabase waits five seconds for the function, including its cold start. With only
+Brevo set up, the email is sent at once and counted beside it, so a slow database
+cannot use up that time. Brevo gets 3.3 seconds. The function log names the step
+that failed with a code only: `BREVO_TIMED_OUT`, `BREVO_UNREACHABLE`,
+`PROVIDER_REFUSED`, or a `DATABASE_` code when the email was not counted. An email
+that Brevo refuses still uses one of the day's places.
+
 ## Turn on paid email later
+
+**Measure the timing on staging first.** Setting the `SES_` names brings back the
+sequence of counting (0.7 s) and then sending (1.5 s for each provider). A cold
+start ran out of time that way on 24 December 2026.
 
 The paid route is built but does nothing while the budget is 0. After the free
 280, it would use Amazon SES up to a monthly budget, and sign-ups would no

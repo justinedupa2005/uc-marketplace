@@ -1,8 +1,14 @@
 import { TEMPLATES } from "./templates.ts";
 
-// Supabase Auth waits five seconds in total. Two attempts must fit inside it.
+// Supabase Auth waits five seconds in total, including a cold start of this
+// function (1.2 seconds on staging, 24 December 2026).
+// With one provider, it can use nearly all the time that is left.
+const ONLY_PROVIDER_MS = 3300;
+// With two providers, the count and both attempts must fit.
 const ATTEMPT_MS = 1500;
 const DATABASE_MS = 700;
+// Counts and alerts that run beside the email do not hold up the student.
+const BACKGROUND_MS = 10_000;
 
 export type EmailConfig = {
   hookSecret: string;
@@ -78,28 +84,42 @@ export function buildEmails(payload: unknown, appOrigin: string): Email[] {
   return emails;
 }
 
+/** Fixed codes only, so a log line can never hold an address or a link. */
+function failureCode(error: unknown) {
+  return error instanceof Error && /^[A-Z_]+$/.test(error.message) ? error.message : "DELIVERY_FAILED";
+}
+
+async function step<T>(name: "DATABASE" | "BREVO" | "SES", work: () => Promise<T>) {
+  try { return await work(); }
+  catch (error) {
+    if ((error as { name?: unknown } | null)?.name === "TimeoutError") throw new Error(`${name}_TIMED_OUT`);
+    const code = failureCode(error);
+    throw new Error(code === "DELIVERY_FAILED" ? `${name}_UNREACHABLE` : code);
+  }
+}
+
 export function createHandler(config: EmailConfig, dependencies: Dependencies) {
-  async function database(name: string, body: unknown) {
+  const database = (name: string, body: unknown, timeout = DATABASE_MS) => step("DATABASE", async () => {
     const response = await dependencies.fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: "POST", signal: AbortSignal.timeout(DATABASE_MS),
+      method: "POST", signal: AbortSignal.timeout(timeout),
       headers: { "Content-Type": "application/json", apikey: config.serviceKey,
         // Only the older JWT keys belong in Authorization.
         ...(!config.serviceKey.startsWith("sb_secret_") && { Authorization: `Bearer ${config.serviceKey}` }) },
       body: JSON.stringify(body),
     });
     if (!response.ok) throw new Error("DATABASE_UNAVAILABLE");
-    return response.json();
-  }
+    return await response.json();
+  });
 
-  async function accepted(request: Promise<Response>, status: number) {
-    const response = await request;
+  const accepted = (name: "BREVO" | "SES", request: () => Promise<Response>, status: number) => step(name, async () => {
+    const response = await request();
     await response.body?.cancel().catch(() => {});
     if (response.status !== status) throw new Error("PROVIDER_REFUSED");
-  }
+  });
 
   function viaBrevo({ to, subject, html }: Email) {
-    return accepted(dependencies.fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(ATTEMPT_MS),
+    return accepted("BREVO", () => dependencies.fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(config.sesRegion ? ATTEMPT_MS : ONLY_PROVIDER_MS),
       headers: { "Content-Type": "application/json", "api-key": config.brevoKey },
       body: JSON.stringify({ sender: { email: config.sender, name: "UC Marketplace" }, to: [{ email: to }], subject, htmlContent: html }),
     }), 201);
@@ -107,7 +127,7 @@ export function createHandler(config: EmailConfig, dependencies: Dependencies) {
 
   async function viaSes({ to, subject, html }: Email) {
     if (!config.sesRegion) throw new Error("PROVIDER_NOT_CONFIGURED");
-    return accepted(dependencies.sesFetch(`https://email.${config.sesRegion}.amazonaws.com/v2/email/outbound-emails`, {
+    return accepted("SES", () => dependencies.sesFetch(`https://email.${config.sesRegion}.amazonaws.com/v2/email/outbound-emails`, {
       method: "POST", signal: AbortSignal.timeout(ATTEMPT_MS), headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ FromEmailAddress: `UC Marketplace <${config.sender}>`, Destination: { ToAddresses: [to] },
         Content: { Simple: { Subject: { Data: subject, Charset: "UTF-8" }, Body: { Html: { Data: html, Charset: "UTF-8" } } } } }),
@@ -121,17 +141,31 @@ export function createHandler(config: EmailConfig, dependencies: Dependencies) {
     const [subject, text] = ALERTS[kind];
     const email = { to: config.ownerEmail, subject: `[UC Marketplace] ${subject}`, html: `<p>${text}</p>` };
     dependencies.defer((async () => {
-      if (!claimed && !(await database("claim_email_alert", { p_kind: kind }))) return;
+      if (!claimed && !(await database("claim_email_alert", { p_kind: kind }, BACKGROUND_MS))) return;
       // The free provider may be the one that is out of allowance.
       await viaSes(email).catch(() => viaBrevo(email));
     })().catch(() => console.error("Email alert failed", { kind })));
   }
 
+  /** Until SES is set up every route ends at Brevo, so the count need not come first. */
+  async function deliverWithBrevoOnly(emails: Email[]) {
+    dependencies.defer((async () => {
+      const reservation: Reservation = await database("reserve_auth_email", { p_emails: emails.length }, BACKGROUND_MS);
+      alertOwner(reservation.alert);
+      // A budget was set before SES was ready.
+      if (reservation.route === "paid") alertOwner("paid_failed", false);
+    })().catch((error) => console.error("Account email not counted", { code: failureCode(error) })));
+    try { return await sendAll(viaBrevo, emails); }
+    catch (error) { alertOwner("free_failed", false); throw error; }
+  }
+
   async function deliver(emails: Email[]) {
+    if (!config.sesRegion) return deliverWithBrevoOnly(emails);
     let reservation: Reservation;
     try {
       reservation = await database("reserve_auth_email", { p_emails: emails.length });
-    } catch {
+    } catch (error) {
+      console.error("Account email not counted", { code: failureCode(error) });
       // Never spend money that could not be counted.
       return sendAll(viaBrevo, emails);
     }
@@ -160,8 +194,7 @@ export function createHandler(config: EmailConfig, dependencies: Dependencies) {
       return Response.json({});
     } catch (error) {
       // Codes only: the payload holds an address and a working account link.
-      const code = error instanceof Error && /^[A-Z_]+$/.test(error.message) ? error.message : "DELIVERY_FAILED";
-      console.error("Account email failed", { code });
+      console.error("Account email failed", { code: failureCode(error) });
       return Response.json({ error: { http_code: 500, message: "Email could not be sent." } }, { status: 500 });
     }
   };
