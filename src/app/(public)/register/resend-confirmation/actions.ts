@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
+import { rememberPendingConfirmation } from "@/lib/auth/pending-confirmation";
 import { createClient } from "@/lib/supabase/server";
 
 const emailSchema = z
@@ -107,6 +108,8 @@ export async function resendConfirmation(
       message: "Unable to reach the confirmation service. Please try again.",
     };
   }
+
+  if (codeMode) await rememberPendingConfirmation(result.data);
 
   // Do not reveal whether an email address exists or has already confirmed.
   return {

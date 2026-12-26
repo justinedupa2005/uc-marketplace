@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { forgetPendingConfirmation } from "@/lib/auth/pending-confirmation";
 import { emailCodeSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,8 @@ export async function verifyRegistrationCode(
         message: "The code is invalid or expired. Request a new code and try again.",
       };
     }
+
+    await forgetPendingConfirmation();
 
     // OTP verification establishes a session. Registration finishes at Login.
     const { error: signOutError } = await supabase.auth.signOut({

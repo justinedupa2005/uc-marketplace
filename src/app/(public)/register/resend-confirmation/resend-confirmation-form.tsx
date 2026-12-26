@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
@@ -16,7 +16,8 @@ const initialState: ResendConfirmationState = {
   message: null,
 };
 
-export function ResendConfirmationForm({ codeMode }: { codeMode: boolean }) {
+export function ResendConfirmationForm({ codeMode, knownEmail = "" }: { codeMode: boolean; knownEmail?: string }) {
+  const [email, setEmail] = useState(knownEmail);
   const [state, formAction, pending] = useActionState(
     resendConfirmation,
     initialState,
@@ -31,6 +32,8 @@ export function ResendConfirmationForm({ codeMode }: { codeMode: boolean }) {
           id="email"
           type="email"
           name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           autoComplete="email"
           inputMode="email"
           maxLength={254}
