@@ -134,9 +134,13 @@ Apply migrations in filename order:
    - Adds the deletion record, holds and operator-only functions used by
      `scripts/privacy/school-ids.mjs`. Deletes and schedules nothing itself.
      See `docs/school-id-retention.md`.
+25. `20261226000000_release_unconfirmed_student_ids.sql`
+   - Lets a student register again when their ID is held only by a sign-up whose
+     email stayed unconfirmed for an hour. Confirmed, reviewed, restricted and
+     administrator accounts never lose their ID.
 
 The numbered list includes optional staged Realtime; the normal migration
-directory currently contains 23 files. Use actual versions, not list numbers,
+directory currently contains 24 files. Use actual versions, not list numbers,
 when reconciling migration history.
 
 ## Applying these migrations to another project
