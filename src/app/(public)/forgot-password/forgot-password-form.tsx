@@ -29,7 +29,7 @@ export function ForgotPasswordForm({ codeMode }: { codeMode: boolean }) {
     return (
       <div className="mt-7">
         <FormNotification variant="success">{state.message}</FormNotification>
-        <EnterCodeForm defaultEmail={email} />
+        <EnterCodeForm knownEmail={email.trim()} />
       </div>
     );
   }

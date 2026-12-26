@@ -13,7 +13,7 @@ const stub = (source) => ({ url: `data:text/javascript,${encodeURIComponent(sour
 const fixture = `globalThis[Symbol.for("uc-marketplace.abuse-limits.fixture")]`;
 registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier === "server-only") return stub("export {};");
-  if (specifier === "next/headers") return stub("export async function cookies() { return { delete() {} }; }");
+  if (specifier === "next/headers") return stub(`export async function cookies() { return { delete() {}, get() {}, set(...values) { ${fixture}.cookies?.push(values); } }; }`);
   if (specifier === "next/cache") return stub("export function revalidatePath() {}");
   if (specifier === "next/navigation") return stub("export function redirect(path) { throw new Error(`redirect:${path}`); } export function unstable_rethrow() {}");
   if (specifier === "@/lib/supabase/server") return stub(`export async function createClient() { return ${fixture}.client; }`);
@@ -114,6 +114,26 @@ test("a sign-up undone because its email failed says so and invites a retry", as
       globalThis[fixtureKey] = { client: { auth: { async signUp() { return { data: {}, error }; } } } };
       assert.match((await register({ message: null }, form(registration))).message, expected);
     }
+  });
+});
+
+test("the code page learns the address from sign-up and resend, whether or not an account exists", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL, EMAIL_CONFIRMATION_MODE: "code" }, async () => {
+    const cookies = [];
+    globalThis[fixtureKey] = { cookies, client: { auth: {
+      async signUp() { return { data: {}, error: null }; },
+      async resend() { return { data: {}, error: { code: "user_not_found", status: 404 } }; },
+    } } };
+    await assert.rejects(register({ message: null }, form({ ...registration, email: " Student@Example.test " })), /redirect:\/register\/check-email$/);
+    assert.equal((await resendConfirmation({ status: "idle", message: null }, form({ email: registration.email }))).status, "success");
+    assert.equal(cookies.length, 2);
+    for (const [name, value, options] of cookies) {
+      assert.deepEqual([name, value], ["uc-marketplace-confirm-email", "student@example.test"]);
+      assert.deepEqual([options.httpOnly, options.path, options.maxAge], [true, "/register", 3600]);
+    }
+    globalThis[fixtureKey] = { cookies, client: { auth: { async signUp() { return { data: {}, error: { status: 500 } }; } } } };
+    await register({ message: null }, form(registration));
+    assert.equal(cookies.length, 2);
   });
 });
 

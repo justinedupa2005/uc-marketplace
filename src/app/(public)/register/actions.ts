@@ -6,6 +6,7 @@ import { isDailySignupLimitError, isEmailHookError } from "@/lib/abuse-limits";
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
+import { rememberPendingConfirmation } from "@/lib/auth/pending-confirmation";
 import { registrationSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
 import { reportOperationalEvent } from "@/lib/observability/events";
@@ -143,5 +144,6 @@ export async function register(
     };
   }
 
+  if (codeMode) await rememberPendingConfirmation(email);
   redirect("/register/check-email");
 }

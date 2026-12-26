@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormNotification } from "@/components/form-notification";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
+import { getPendingConfirmation } from "@/lib/auth/pending-confirmation";
 
 import { CheckEmailForm } from "./check-email-form";
 
@@ -44,7 +45,7 @@ export default async function CheckEmailPage() {
         </p>
 
         {codeMode ? (
-          <CheckEmailForm />
+          <CheckEmailForm knownEmail={await getPendingConfirmation() ?? undefined} />
         ) : (
           <div className="mt-6">
             <FormNotification variant="success">

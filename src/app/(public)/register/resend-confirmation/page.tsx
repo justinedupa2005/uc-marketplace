@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
+import { getPendingConfirmation } from "@/lib/auth/pending-confirmation";
 
 import { ResendConfirmationForm } from "./resend-confirmation-form";
 
@@ -34,7 +35,7 @@ export default async function ResendConfirmationPage() {
           Enter the email used to register. We&apos;ll send a new {codeMode ? "code" : "link"} if the account still needs confirmation.
         </p>
 
-        <ResendConfirmationForm codeMode={codeMode} />
+        <ResendConfirmationForm codeMode={codeMode} knownEmail={await getPendingConfirmation() ?? undefined} />
 
         <p className="mt-6 text-center text-sm text-[#444653]">
           Already confirmed?{" "}

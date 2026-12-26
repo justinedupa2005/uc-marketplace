@@ -80,6 +80,14 @@ test("a refused confirmation code keeps the email address the student typed", as
     await expect(page.getByText("The code is invalid or expired.")).toBeVisible();
     await expect(page.getByLabel("Email address")).toHaveValue("no-account@example.test");
     await expect(page.getByLabel("Verification code")).toHaveValue("");
+
+    // Once a form has taken the address, the code page asks only for the code.
+    await context.addCookies([{ name: "uc-marketplace-confirm-email", value: "remembered@example.test", url: `${environment.appURL}/register`, httpOnly: true, sameSite: "Lax" }]);
+    await page.goto("/register/check-email");
+    await expect(page.getByText("remembered@example.test")).toBeVisible();
+    await expect(page.getByLabel("Email address")).toHaveCount(0);
+    await page.getByRole("button", { name: "Use a different email", exact: true }).click();
+    await expect(page.getByLabel("Email address")).toHaveValue("");
   } finally {
     await context.close();
   }
