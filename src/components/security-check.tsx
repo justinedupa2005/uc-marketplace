@@ -3,6 +3,8 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CAPTCHA_FIELD } from "@/lib/auth/captcha";
+
 type Turnstile = {
   render: (container: HTMLElement, options: Record<string, unknown>) => string | undefined;
   reset: (widgetId: string) => void;
@@ -13,25 +15,35 @@ declare global {
   interface Window { turnstile?: Turnstile }
 }
 
+const NOTICES = {
+  waiting: "Wait for the security check to say Success, and tick its box if it asks. Then try again.",
+  refused: "The security check has not accepted this browser yet. It tries again by itself. If it keeps failing, turn off your VPN or browser extensions, or use another browser or device.",
+  unavailable: "The security check could not load. Check your connection, then refresh the page.",
+};
+
 /**
  * Cloudflare Turnstile. It adds its token to the surrounding form. Tokens work
  * once, so pass the latest action state as `attempt` to get a new one after
  * each submission. Renders nothing until a site key is configured.
+ *
+ * It holds back a submission that has no token yet. The server would refuse it
+ * anyway, and the new attempt would restart a check that is still running.
  */
 export function SecurityCheck({ attempt }: { attempt: unknown }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const lastAttempt = useRef(attempt);
-  const [unavailable, setUnavailable] = useState(false);
+  const [notice, setNotice] = useState<keyof typeof NOTICES | null>(null);
 
   const renderWidget = useCallback(() => {
     if (!siteKey || !container.current || widgetId.current || !window.turnstile) return;
     widgetId.current = window.turnstile.render(container.current, {
       sitekey: siteKey,
       size: "flexible",
-      callback: () => setUnavailable(false),
-      "error-callback": () => setUnavailable(true),
+      callback: () => setNotice(null),
+      // Cloudflare's 300 and 600 codes mean that the visitor failed the check.
+      "error-callback": (code: unknown) => setNotice(/^[36]00/.test(String(code)) ? "refused" : "unavailable"),
     }) ?? null;
   }, [siteKey]);
 
@@ -49,6 +61,18 @@ export function SecurityCheck({ attempt }: { attempt: unknown }) {
     if (widgetId.current) window.turnstile?.reset(widgetId.current);
   }, [attempt]);
 
+  useEffect(() => {
+    const form = container.current?.closest("form");
+    if (!form) return;
+    const holdBack = (event: SubmitEvent) => {
+      if (new FormData(form).get(CAPTCHA_FIELD)) return;
+      event.preventDefault();
+      setNotice((current) => current ?? "waiting");
+    };
+    form.addEventListener("submit", holdBack);
+    return () => form.removeEventListener("submit", holdBack);
+  }, []);
+
   if (!siteKey) return null;
 
   return (
@@ -56,14 +80,10 @@ export function SecurityCheck({ attempt }: { attempt: unknown }) {
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderWidget}
-        onError={() => setUnavailable(true)}
+        onError={() => setNotice("unavailable")}
       />
       <div ref={container} />
-      {unavailable && (
-        <p role="alert" className="text-sm text-red-700">
-          The security check could not load. Check your connection, then refresh the page.
-        </p>
-      )}
+      {notice && <p role="alert" className="text-sm text-red-700">{NOTICES[notice]}</p>}
     </div>
   );
 }
