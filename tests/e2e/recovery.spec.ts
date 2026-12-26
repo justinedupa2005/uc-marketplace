@@ -68,6 +68,23 @@ test("a forged legacy recovery cookie cannot authorize an ordinary signed-in bro
   }
 });
 
+test("a refused confirmation code keeps the email address the student typed", async ({ browser }) => {
+  const environment = qaEnvironment();
+  const context = await browser.newContext({ baseURL: environment.appURL, serviceWorkers: "block" });
+  try {
+    const page = await context.newPage();
+    await page.goto("/register/check-email");
+    await page.getByLabel("Email address").fill("no-account@example.test");
+    await page.getByLabel("Verification code").fill("00000000");
+    await page.getByRole("button", { name: "Verify Email", exact: true }).click();
+    await expect(page.getByText("The code is invalid or expired.")).toBeVisible();
+    await expect(page.getByLabel("Email address")).toHaveValue("no-account@example.test");
+    await expect(page.getByLabel("Verification code")).toHaveValue("");
+  } finally {
+    await context.close();
+  }
+});
+
 test("a real captured SMTP recovery code grants the reset UI and changes the fixture password once", async ({ browser }) => {
   test.setTimeout(240_000);
   const fixture = recoveryFixture();
