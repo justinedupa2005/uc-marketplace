@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { combineChunks, stringFromBase64URL } from "@supabase/ssr";
 
 import { callEmailAuth, extractEmailCredential, isExpectedEmailAuthDenial } from "../../scripts/qa/lib/email.mjs";
@@ -58,7 +58,7 @@ test("a forged legacy recovery cookie cannot authorize an ordinary signed-in bro
     // This is a deliberately invalid cookie, never a positive recovery grant.
     await session.context.addCookies([{ name: recoveryCookieName, value: `${session.account.id}:${claims.session_id}`, url: environment.appURL, httpOnly: true, sameSite: "Lax" }]);
     await session.page.goto("/reset-password");
-    await expect(session.page.getByRole("heading", { name: "Reset link unavailable", exact: true })).toBeVisible();
+    await expect(session.page.getByRole("heading", { name: "Password reset unavailable", exact: true })).toBeVisible();
     await expect(session.page.getByRole("button", { name: "Update Password", exact: true })).toHaveCount(0);
     await session.page.goto("/profile");
     await expect(session.page).toHaveURL(/\/profile(?:\?|$)/);
@@ -68,7 +68,7 @@ test("a forged legacy recovery cookie cannot authorize an ordinary signed-in bro
   }
 });
 
-test("a real captured SMTP recovery link grants the reset UI and changes the fixture password once", async ({ browser }) => {
+test("a real captured SMTP recovery code grants the reset UI and changes the fixture password once", async ({ browser }) => {
   test.setTimeout(240_000);
   const fixture = recoveryFixture();
   const { environment, email, id, password, runId, mailpitURL } = fixture;
@@ -98,14 +98,17 @@ test("a real captured SMTP recovery link grants the reset UI and changes the fix
     }
     const message = await inbox.waitForMessage({ email, afterIds: beforeRecovery });
     const credential = extractEmailCredential(message, { purpose: "recovery", email, supabaseUrl: environment.supabaseURL, appBaseUrl: environment.appURL, confirmationMode: "code" });
-    if (!("token_hash" in credential) || credential.type !== "recovery") throw new Error("The captured recovery message did not contain the expected typed recovery link.");
-    const recoveryURL = new URL("/auth/recovery", environment.appURL);
-    recoveryURL.searchParams.set("token_hash", credential.token_hash);
-    recoveryURL.searchParams.set("type", "recovery");
-    // The credential came from the real message; the application redeems it.
-    await page.goto(recoveryURL.href);
+    if (!("token" in credential) || credential.type !== "recovery") throw new Error("The captured recovery message did not contain the expected recovery code.");
+    // The code came from the real message; the application redeems it.
+    const enterCode = async (target: Page) => {
+      await target.goto("/forgot-password/enter-code");
+      await target.getByLabel("Email address").fill(email);
+      await target.getByLabel("Reset code").fill(credential.token);
+      await target.getByRole("button", { name: "Continue", exact: true }).click();
+    };
+    await enterCode(page);
     await expect(page).toHaveURL(/\/reset-password$/);
-    expect(new URL(page.url()).origin, "Auth callbacks must preserve the browser origin and host-only cookies").toBe(environment.appURL);
+    expect(new URL(page.url()).origin, "Recovery must preserve the browser origin and host-only cookies").toBe(environment.appURL);
     await expect(page.getByRole("heading", { name: "Choose a new password", exact: true })).toBeVisible();
     const marker = (await context.cookies()).find((cookie) => cookie.name === recoveryCookieName);
     expect(Boolean(marker && marker.httpOnly && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(marker.value)),
@@ -119,11 +122,9 @@ test("a real captured SMTP recovery link grants the reset UI and changes the fix
     const replay = await browser.newContext({ baseURL: environment.appURL, serviceWorkers: "block" });
     try {
       const replayPage = await replay.newPage();
-      await replayPage.goto(recoveryURL.href);
-      await expect(replayPage).toHaveURL(/\/reset-password\?error=invalid$/);
-      expect(new URL(replayPage.url()).origin, "Invalid callbacks must also preserve the browser origin").toBe(environment.appURL);
-      await expect(replayPage.getByRole("heading", { name: "Reset link unavailable", exact: true })).toBeVisible();
-      expect((await replay.cookies()).some((cookie) => cookie.name === recoveryCookieName), "A consumed recovery link must not issue another app grant").toBe(false);
+      await enterCode(replayPage);
+      await expect(replayPage.getByText("The code is invalid or expired.")).toBeVisible();
+      expect((await replay.cookies()).some((cookie) => cookie.name === recoveryCookieName), "A consumed recovery code must not issue another app grant").toBe(false);
     } finally { await replay.close(); }
 
     const newPassword = `Qa!${randomBytes(24).toString("base64url")}9Zz`;
@@ -133,7 +134,7 @@ test("a real captured SMTP recovery link grants the reset UI and changes the fix
     await expect(page).toHaveURL(/\/login\?passwordUpdated=success$/);
     expect((await context.cookies()).some((cookie) => cookie.name === recoveryCookieName), "Password completion must remove the application recovery grant").toBe(false);
     await page.goto("/reset-password");
-    await expect(page.getByRole("heading", { name: "Reset link unavailable", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Password reset unavailable", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Update Password", exact: true })).toHaveCount(0);
 
     const oldLogin = await callEmailAuth(() => api.auth.signInWithPassword({ email, password }), "Browser recovery old password login");

@@ -47,29 +47,23 @@ verification codes or student-ID photographs by email.
 
 | Template | File | Behavior |
 | --- | --- | --- |
-| Production confirmation | `supabase/templates/confirmation-link.html` | Typed token-hash link to `/auth/confirm`; independent of the requesting browser |
-| Staging/local confirmation | `supabase/templates/confirmation.html` | Eight-digit, one-minute code plus a link to the code-entry page |
-| Production/local recovery | `supabase/templates/recovery.html` | Typed token-hash link to `/auth/recovery` |
-| Staging recovery | `supabase/templates/recovery-staging.html` | Copyable address for the same callback. The template keeps the token out of clickable links. Verify the delivered message before accepting it. |
-| Email change | `supabase/templates/email-change.html` | Typed `email_change` link; first inbox confirmation does not create a recovery grant |
+| Confirmation | `supabase/templates/confirmation.html` | Eight-digit code for `/register/check-email` |
+| Recovery | `supabase/templates/recovery.html` | Eight-digit code for `/forgot-password/enter-code` |
+| Email change | `supabase/templates/email-change.html` | One code per inbox. The app has no email change page, so nothing sends this today |
 | Password-change reauthentication | `supabase/templates/reauthentication.html` | One-use verification code for an existing password-change request |
 | Invitation | `supabase/templates/invitation.html` | **Inactive draft**; not applied or enabled because administrator invitations are not implemented |
 
-Production email-token expiry is capped at 15 minutes; staging remains capped at
-one minute to match code confirmation. The application separately limits its
-signed recovery grant to 15 minutes after successful verification. These are
-different expiry windows. Earlier or reused tokens remain subject to Supabase's
-one-use checks; the app never manufactures a replacement session after rejection.
+Email codes expire after 15 minutes. The local stack uses one minute so tests can
+wait for expiry. The application separately limits its signed recovery grant to
+15 minutes after successful verification. These are different expiry windows.
+Earlier or reused codes remain subject to Supabase's one-use checks; the app never
+manufactures a replacement session after rejection.
 
-Supabase Auth manages these templates. On 2026-12-20 Brevo rewrote the
-original staging recovery link. Its anonymous tracking setting still tracks clicks.
-The staging-only text template was applied separately. Gmail showed direct
-staging destinations for both test messages, and the first reset completed.
-Other mail clients may require copying the address manually.
-Check that the delivered address goes directly to the staging origin and
-that no tracking URL contains the recovery credential. Never save the address
-in test evidence. This staging test does not clear production delivery.
-Disable email-link rewriting/tracking in the chosen provider before delivery
+No template contains an account link. Brevo rewrote staging links to its own
+tracking address on 20 and 25 December 2026, and only Enterprise customers can
+turn that off. `/auth/confirm` and `/auth/recovery` still accept links sent
+before the change. If a link is ever added back,
+disable email-link rewriting/tracking in the chosen provider before delivery
 acceptance. Explicit HEAD handlers do not verify or consume email credentials.
 GET prefetchers can still consume one-use links: test actual mailbox scanners;
 if affected, a reviewed user-confirmation landing page or OTP flow is required.

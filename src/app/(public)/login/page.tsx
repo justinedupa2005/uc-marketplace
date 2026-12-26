@@ -178,6 +178,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </Link>
           </p>
         )}
+        {!logoutFailed && usesCodeConfirmation() && (
+          <p className="mt-3 text-center text-sm text-[#444653]">
+            Waiting to confirm your email?{" "}
+            <Link href="/register/check-email" className="font-semibold text-[#0038a8] hover:underline">
+              Enter confirmation code
+            </Link>
+          </p>
+        )}
         <Link className="mt-5 block text-center text-sm text-[#0038a8] underline" href="/policies">Privacy and marketplace terms</Link>
       </section>
     </main>

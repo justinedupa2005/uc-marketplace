@@ -20,7 +20,7 @@ project; never a service-role JWT. New publishable keys are also supported.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public, frozen at build | Local stack public key | Staging public/anon key | Production public/anon key |
 | `NEXT_PUBLIC_APP_URL` | Public, frozen at build | `http://localhost:3000` | `https://uc-online-shop-staging.vercel.app` | `https://uc-online-shop.vercel.app` |
 | `AUTH_RECOVERY_SECRET` | Server-only, hosting **Secret** | Independent persistent local value | Independent persistent staging value | Independent persistent production value |
-| `EMAIL_CONFIRMATION_MODE` | Server-only configuration | `code` | `code` with configured test template | `link` until production SMTP/template is approved |
+| `EMAIL_CONFIRMATION_MODE` | Server-only configuration | `code` | `code` | `code`, set together with the code email templates |
 
 `NODE_ENV` is managed by Next.js (`development`, `production`, `test`), not a
 replacement for `APP_ENV`. Vercel provides `VERCEL`, `VERCEL_ENV` and, where

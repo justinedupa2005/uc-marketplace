@@ -3,16 +3,18 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { redirectAuthenticatedUser } from "@/lib/auth/authorization";
+import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = {
   title: "Forgot Password | UC Marketplace",
-  description: "Request a secure UC Marketplace password reset link.",
+  description: "Request a secure UC Marketplace password reset.",
 };
 
 export default async function ForgotPasswordPage() {
   await redirectAuthenticatedUser();
+  const codeMode = usesCodeConfirmation();
 
   return (
     <main className="account-page flex min-h-screen items-center justify-center bg-[#f9f9ff] px-5 py-10 text-[#121c2a]">
@@ -29,10 +31,22 @@ export default async function ForgotPasswordPage() {
           Reset your password
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#444653]">
-          Enter your email and we&apos;ll send instructions if an account matches it.
+          Enter your email and we&apos;ll send a reset {codeMode ? "code" : "link"} if an account matches it.
         </p>
 
-        <ForgotPasswordForm />
+        <ForgotPasswordForm codeMode={codeMode} />
+
+        {codeMode && (
+          <p className="mt-6 text-center text-sm text-[#444653]">
+            Already have a code?{" "}
+            <Link
+              href="/forgot-password/enter-code"
+              className="font-semibold text-[#0038a8] hover:underline"
+            >
+              Enter reset code
+            </Link>
+          </p>
+        )}
 
         <p className="mt-6 text-center text-sm text-[#444653]">
           Remember your password?{" "}

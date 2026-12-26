@@ -20,8 +20,9 @@ publicly. **Can wait** means soon after.
    Migrate before deploying, because the new pages read a new column.
 4. **Needed.** Set up free email as in [email overflow](email-overflow.md#switch-on-the-free-launch):
    secrets, `send-auth-email` function, both hooks and rate limits. Set
-   `EMAIL_CONFIRMATION_MODE` to `link` in the staging Vercel project before the
-   step 5 deploy, because the function sends links, not codes. Run
+   `EMAIL_CONFIRMATION_MODE` to `code` in the staging Vercel project before the
+   step 5 deploy, because the function sends codes, not links. Set the email OTP
+   expiration to 900 seconds. Run
    `npm.cmd run auth:plan -- staging`, then `auth:configure` to apply the new name.
 5. **Needed.** Create a free Cloudflare Turnstile widget for both site addresses.
    Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel for both Production and Preview,
@@ -30,10 +31,10 @@ publicly. **Can wait** means soon after.
    locks everyone out of login.
 6. **Needed.** Staging sign-ups are normally off. Turn them on for this test and
    off again afterwards. Check with test accounts:
-   - register, confirm and reset a password from a real inbox. Staging links
-     last one minute;
-   - links in the emails open the site directly. Brevo rewrote a staging reset
-     link on 20 December, and a tracking address must not carry a login link;
+   - register, confirm and reset a password from a real inbox. Codes last
+     15 minutes;
+   - the emails hold a code and no link to the site. Brevo rewrote staging links
+     on 20 and 25 December, and a tracking address must not carry a login link;
    - the "come back tomorrow" message, using the one-a-day test in the email guide;
    - one refused photo upload, one report and one chat;
    - the [school ID rehearsal](school-id-retention.md#rehearse-on-staging).

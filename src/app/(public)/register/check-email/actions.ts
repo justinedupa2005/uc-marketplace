@@ -1,22 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
+import { emailCodeSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
-
-const verificationCodeSchema = z.object({
-  email: z
-    .string({ error: "Enter a valid email address." })
-    .trim()
-    .email("Enter a valid email address.")
-    .max(254, "Email address is too long.")
-    .transform((email) => email.toLowerCase()),
-  code: z
-    .string({ error: "Enter the eight-digit code." })
-    .trim()
-    .regex(/^\d{8}$/, "Enter the eight-digit code."),
-});
 
 export type VerificationCodeState = { message: string | null };
 
@@ -24,7 +11,7 @@ export async function verifyRegistrationCode(
   _previousState: VerificationCodeState,
   formData: FormData,
 ): Promise<VerificationCodeState> {
-  const result = verificationCodeSchema.safeParse({
+  const result = emailCodeSchema.safeParse({
     email: formData.get("email"),
     code: formData.get("code"),
   });

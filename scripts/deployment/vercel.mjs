@@ -30,7 +30,7 @@ export function validateProductionPreparation(variables) {
   if (!variables || Object.keys(variables).sort().join() !== expected.sort().join() || registry.production.deploymentEnabled
     || variables.APP_ENV !== "production" || variables.NEXT_PUBLIC_APP_URL !== registry.production.appOrigin
     || variables.NEXT_PUBLIC_SUPABASE_URL !== `https://${registry.production.supabaseProjectRef}.supabase.co`
-    || variables.EMAIL_CONFIRMATION_MODE !== "link" || !isStrongRecoverySecret(variables.AUTH_RECOVERY_SECRET)) throw new Error("Invalid blocked production preparation.");
+    || variables.EMAIL_CONFIRMATION_MODE !== "code" || !isStrongRecoverySecret(variables.AUTH_RECOVERY_SECRET)) throw new Error("Invalid blocked production preparation.");
 }
 
 export function vercelApi(endpoint, method = "GET", body) {

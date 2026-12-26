@@ -39,7 +39,7 @@ export default async function CheckEmailPage() {
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#444653]">
           {codeMode
-            ? "If this address needs confirmation, enter the eight-digit code from your email. The code expires one minute after it is sent."
+            ? "If this address needs confirmation, enter the eight-digit code from your email. The code expires 15 minutes after it is sent."
             : "If this address needs confirmation, check its inbox for a link and open it before signing in."}
         </p>
 

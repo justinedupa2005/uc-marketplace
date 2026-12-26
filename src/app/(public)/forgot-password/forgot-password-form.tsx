@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
@@ -9,18 +9,30 @@ import {
   requestPasswordReset,
   type ForgotPasswordState,
 } from "./actions";
+import { EnterCodeForm } from "./enter-code/enter-code-form";
 
 const initialForgotPasswordState: ForgotPasswordState = {
   status: "idle",
   message: null,
 };
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ codeMode }: { codeMode: boolean }) {
+  const [email, setEmail] = useState("");
   const [state, formAction, pending] = useActionState(
     requestPasswordReset,
     initialForgotPasswordState,
   );
   const submitted = state.status === "success";
+  const credential = codeMode ? "code" : "link";
+
+  if (submitted && codeMode) {
+    return (
+      <div className="mt-7">
+        <FormNotification variant="success">{state.message}</FormNotification>
+        <EnterCodeForm defaultEmail={email} />
+      </div>
+    );
+  }
 
   return (
     <form action={formAction} className="mt-7 space-y-5">
@@ -30,6 +42,8 @@ export function ForgotPasswordForm() {
           id="email"
           type="email"
           name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           autoComplete="email"
           inputMode="email"
           maxLength={254}
@@ -58,10 +72,10 @@ export function ForgotPasswordForm() {
         className="h-12 w-full rounded-md bg-[#0038a8] text-sm font-semibold text-white transition-colors hover:bg-[#002576] disabled:cursor-not-allowed disabled:bg-[#7183ad]"
       >
         {pending
-          ? "Sending reset link..."
+          ? `Sending reset ${credential}...`
           : submitted
             ? "Reset link requested"
-            : "Send Reset Link"}
+            : `Send Reset ${codeMode ? "Code" : "Link"}`}
       </button>
     </form>
   );

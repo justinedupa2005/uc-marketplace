@@ -43,7 +43,7 @@ export default async function ResetPasswordPage() {
               Choose a new password
             </h1>
             <p className="mt-2 text-sm leading-6 text-[#444653]">
-              Your recovery link is valid. Enter a new password for your account.
+              Your reset request is confirmed. Enter a new password for your account.
             </p>
             <ResetPasswordForm />
           </>
@@ -56,18 +56,18 @@ export default async function ResetPasswordPage() {
               !
             </div>
             <h1 className="mt-5 text-3xl font-bold tracking-[-0.02em]">
-              {authUnavailable ? "Password service unavailable" : "Reset link unavailable"}
+              {authUnavailable ? "Password service unavailable" : "Password reset unavailable"}
             </h1>
             <p className="mt-3 text-sm leading-6 text-[#444653]">
               {authUnavailable
                 ? "We could not verify your reset session right now. Please try again shortly."
-                : "This password reset link is invalid, expired, already used, or was opened in a different browser."}
+                : "This password reset is invalid, expired, already used, or was started in a different browser."}
             </p>
             <Link
               href={authUnavailable ? "/reset-password" : "/forgot-password"}
               className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-md bg-[#0038a8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#002576]"
             >
-              {authUnavailable ? "Try Again" : "Request Another Reset Link"}
+              {authUnavailable ? "Try Again" : "Request Another Password Reset"}
             </Link>
             <Link
               href="/login"

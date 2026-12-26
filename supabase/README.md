@@ -737,26 +737,18 @@ history with `npx.cmd supabase db push --dry-run --linked` before deploying.
 
 ## Auth URL and email configuration
 
-Keep **Confirm email** enabled in Supabase Auth. For the intended code flow,
-the signup confirmation email must contain `{{ .Token }}` (the eight-digit
-code) instead of a confirmation link. The application verifies it on
-`/register/check-email` and then sends the student to Log In. Set
+Keep **Confirm email** enabled in Supabase Auth. Account emails contain
+`{{ .Token }}` (an eight-digit code) and no account link. Students enter it on
+`/register/check-email` or `/forgot-password/enter-code`. Set
 **Authentication -> Sign In / Providers -> Email -> Email OTP expiration** to
-**60 seconds** in the hosted project when enabling that flow. Merely editing
-`config.toml` or pushing database migrations does not update hosted Auth
-settings. The local CLI config and `templates/confirmation.html` use the same
-one-minute code flow.
+**900 seconds** in a hosted project, and set the server environment variable
+`EMAIL_CONFIRMATION_MODE=code`. Editing `config.toml` or pushing database
+migrations does not update hosted Auth settings. The local CLI config uses 60
+seconds so tests can wait for a code to expire.
 
-**Hosted-project status:** the UC Marketplace project still uses Supabase's
-default email provider. Supabase rejected the custom confirmation template on
-this free-tier setup, so hosted registration continues to send a link and the
-hosted OTP expiry remains 3,600 seconds. The application deliberately defaults
-to this working link flow. To enable code entry, first configure custom SMTP
-or a Supabase plan that permits template edits, then update the hosted **Confirm
-sign up** template to show `{{ .Token }}` and set Email OTP expiration to 60
-seconds. Only after both changes are live, set the server environment variable
-`EMAIL_CONFIRMATION_MODE=code` and restart/redeploy the app. Do not enable code
-mode while hosted Auth still sends confirmation links.
+Supabase's default email provider can only send links. A project that still uses
+it needs `EMAIL_CONFIRMATION_MODE=link` until custom SMTP or the Send Email hook
+is set up.
 
 The default email provider only delivers to project-organization member
 addresses and is heavily rate-limited. To send confirmations to ordinary
@@ -765,8 +757,8 @@ do not disable email confirmation. If a message is missing, check
 **Authentication -> Logs** for the send error, then the recipient's spam or
 quarantine folder. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
 
-The OTP expiry setting is project-wide: password-reset, invitation, email
-change, and magic links also expire after one minute. Supabase normally limits
+The OTP expiry setting is project-wide: it covers confirmation, password-reset
+and email change codes. Supabase normally limits
 confirmation resends to once per minute. A timer shown only in the app would
 not enforce expiry; Supabase Auth must enforce it.
 
@@ -785,13 +777,8 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 In code mode, the confirmation template should display `{{ .Token }}` and not
-include `{{ .ConfirmationURL }}`. The existing `/auth/confirm` route remains
-for the current hosted link flow and links sent before a future switch.
-Password recovery links should still point to:
-
-```text
-{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&type=recovery
-```
+include `{{ .ConfirmationURL }}`. The existing `/auth/confirm` and
+`/auth/recovery` routes remain for links sent before the switch.
 
 Configure the Supabase Auth password policy to match the application: at least
 12 characters with uppercase, lowercase, number, and symbol requirements.

@@ -71,3 +71,17 @@ export const resetPasswordSchema = z
     message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
+
+/** An email address and the code sent to it, for registration and password reset. */
+export const emailCodeSchema = z.object({
+  email: z
+    .string({ error: "Enter a valid email address." })
+    .trim()
+    .email("Enter a valid email address.")
+    .max(254, "Email address is too long.")
+    .transform((email) => email.toLowerCase()),
+  code: z
+    .string({ error: "Enter the eight-digit code." })
+    .trim()
+    .regex(/^\d{8}$/, "Enter the eight-digit code."),
+});

@@ -160,29 +160,29 @@ test("when both providers fail Auth is told, and logs hold no address or link", 
   assert.doesNotMatch(JSON.stringify(result.logs), /student@|synthetic-hash|12345678/);
 });
 
-test("emails match the reviewed templates and link only to the app", () => {
+test("emails match the reviewed templates and carry a code but no account link", () => {
   const actions = { confirmation: "signup", recovery: "recovery", email_change: "email_change", reauthentication: "reauthentication" };
   for (const [purpose, file] of Object.entries(templateFiles)) {
     const source = readFileSync(new URL(`../supabase/templates/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
     assert.equal(TEMPLATES[actions[purpose]].html, source, `${file} changed: copy it into templates.ts`);
   }
-  assert.match(buildEmails(signup, origin)[0].html, /href="https:\/\/uc-online-shop\.vercel\.app\/auth\/confirm\?token_hash=synthetic-hash&amp;type=email"/);
-  const recovery = buildEmails({ ...signup, email_data: { ...signup.email_data, email_action_type: "recovery" } }, origin)[0];
-  assert.match(recovery.html, /\/auth\/recovery\?token_hash=synthetic-hash&amp;type=recovery/);
-  assert.match(buildEmails({ ...signup, email_data: { ...signup.email_data, email_action_type: "reauthentication", token_hash: "" } }, origin)[0].html, />12345678</);
-  for (const { html } of [recovery, buildEmails(signup, origin)[0]]) assert.doesNotMatch(html, /{{/);
+  for (const action of ["signup", "recovery", "reauthentication"]) {
+    const [{ html }] = buildEmails({ ...signup, email_data: { ...signup.email_data, email_action_type: action } }, origin);
+    assert.match(html, />12345678</);
+    assert.doesNotMatch(html, /{{|synthetic-hash|https?:|href="(?!mailto:)/);
+  }
 });
 
-test("an email change sends each address its own link", async () => {
+test("an email change sends each address its own code", async () => {
   const change = { user: { email: "old@example.test", new_email: "new@example.test" },
-    email_data: { email_action_type: "email_change", token: "1", token_new: "2", token_hash: "hash-for-new", token_hash_new: "hash-for-old" } };
+    email_data: { email_action_type: "email_change", token: "11111111", token_new: "22222222", token_hash: "hash-for-new", token_hash_new: "hash-for-old" } };
   const emails = buildEmails(change, origin);
-  assert.deepEqual(emails.map(({ to, html }) => [to, /token_hash=([a-z-]+)/.exec(html)[1]]), [["old@example.test", "hash-for-old"], ["new@example.test", "hash-for-new"]]);
+  assert.deepEqual(emails.map(({ to, html }) => [to, />(\d{8})</.exec(html)[1]]), [["old@example.test", "11111111"], ["new@example.test", "22222222"]]);
   assert.deepEqual((await run(change, { reservations: [route("free")] })).reserved, [{ p_emails: 2 }]);
 });
 
 test("unsupported actions, unsafe values and header-like recipients are refused", () => {
-  for (const data of [{ email_action_type: "invite" }, { email_action_type: "constructor" }, { token_hash: '"><script>' }, { token_hash: undefined }]) {
+  for (const data of [{ email_action_type: "invite" }, { email_action_type: "constructor" }, { token: '"><script>' }, { token: undefined }]) {
     assert.throws(() => buildEmails({ ...signup, email_data: { ...signup.email_data, ...data } }, origin), /UNSUPPORTED_EMAIL/);
   }
   for (const email of [undefined, "a@example.test, b@example.test", "a@example.test\nBcc: b@example.test"]) assert.throws(() => buildEmails({ ...signup, user: { email } }, origin));

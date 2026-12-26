@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 export const registry = JSON.parse(await readFile(path.join(root, "config/environments.json"), "utf8"));
 export const contact = JSON.parse(await readFile(path.join(root, "config/authentication.json"), "utf8"));
 export const SIGNUP_LIMIT_HOOK = "pg-functions://postgres/private/limit_signups";
-export const templateFiles = Object.freeze({ confirmation: "confirmation-link.html", recovery: "recovery.html",
+export const templateFiles = Object.freeze({ confirmation: "confirmation.html", recovery: "recovery.html",
   email_change: "email-change.html", reauthentication: "reauthentication.html" });
 const subjects = { confirmation: "Confirm your UC Marketplace account", recovery: "Reset your UC Marketplace password",
   email_change: "Confirm your UC Marketplace email change", reauthentication: "Verify your UC Marketplace password change" };
@@ -50,7 +50,7 @@ export function authPolicy(mode) {
     rate_limit_verify: 100,
     rate_limit_token_refresh: 150,
     mailer_otp_length: 8,
-    mailer_otp_exp: mode === "staging" ? 60 : 900,
+    mailer_otp_exp: 900,
   };
 }
 
@@ -58,11 +58,11 @@ export async function authTemplates(mode) {
   if (!["staging", "production"].includes(mode)
     || !/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,63}$/.test(contact.supportEmail)) throw new Error("Approved support contact required.");
   const result = {};
-  const stagingFiles = { confirmation: "confirmation.html", recovery: "recovery-staging.html" };
-  for (const [purpose, filename] of Object.entries(templateFiles)) {
-    const file = mode === "staging" ? stagingFiles[purpose] ?? filename : filename;
+  for (const [purpose, file] of Object.entries(templateFiles)) {
     const content = await readFile(path.join(root, "supabase/templates", file), "utf8");
     if (!content.includes(`mailto:${contact.supportEmail}`) || !content.includes("UC Marketplace")
+      // Brevo rewrites web links, so an account link would pass through its tracking address.
+      || !content.includes("{{ .Token }}") || /TokenHash|ConfirmationURL|href\s*=\s*["'](?!mailto:)|https?:/i.test(content)
       || /__SUPPORT_EMAIL__|{{\s*\.Data|<script\b|<img\b/i.test(content)) throw new Error("Auth template requires review.");
     result[`mailer_subjects_${purpose}`] = subjects[purpose];
     result[`mailer_templates_${purpose}_content`] = content;
