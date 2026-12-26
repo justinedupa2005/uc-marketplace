@@ -4,7 +4,7 @@ import { useActionState } from "react";
 
 import { CodeEmailField } from "@/components/code-email-field";
 import { FormNotification } from "@/components/form-notification";
-import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
+import { CONNECTION_LOST_MESSAGE, withConnectionFallback } from "@/lib/forms";
 
 import { verifyRegistrationCode, type VerificationCodeState } from "./actions";
 
@@ -19,7 +19,7 @@ export function CheckEmailForm({ knownEmail }: { knownEmail?: string }) {
   );
 
   return (
-    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-5">
+    <form action={formAction} className="mt-7 space-y-5">
       <CodeEmailField
         knownEmail={knownEmail}
         disabled={pending}

@@ -52,8 +52,8 @@ describe("forms after a refused or lost submission", () => {
     const app = "src/app/(marketplace)";
     for (const file of [
       `${publicPages}/login/login-form.tsx`, `${publicPages}/register/register-form.tsx`,
-      `${publicPages}/register/check-email/check-email-form.tsx`, `${publicPages}/register/resend-confirmation/resend-confirmation-form.tsx`,
-      `${publicPages}/forgot-password/forgot-password-form.tsx`, `${publicPages}/forgot-password/enter-code/enter-code-form.tsx`,
+      `${publicPages}/register/resend-confirmation/resend-confirmation-form.tsx`,
+      `${publicPages}/forgot-password/forgot-password-form.tsx`,
       `${publicPages}/reset-password/reset-password-form.tsx`, `${app}/verification/verification-form.tsx`,
       `${app}/verification/student-information.tsx`, `${app}/admin/verifications/[id]/review-actions.tsx`,
       `${app}/listing/[id]/edit/edit-form.tsx`, "src/features/profiles/components/edit-profile-form.tsx",
@@ -61,6 +61,10 @@ describe("forms after a refused or lost submission", () => {
       const source = readFileSync(path.join(root, file), "utf8");
       assert.match(source, /onSubmit=\{keepFormValues\(/, file);
       assert.match(source, /withConnectionFallback(?:<\w+>)?\(/, file);
+    }
+    // A refused code is emptied on purpose; its email address is kept separately.
+    for (const file of ["register/check-email/check-email-form.tsx", "forgot-password/enter-code/enter-code-form.tsx"]) {
+      assert.match(readFileSync(path.join(root, publicPages, file), "utf8"), /withConnectionFallback\(/, file);
     }
     assert.match(readFileSync(path.join(root, app, "sell/sell-form.tsx"), "utf8"), /onSubmit=\{keepFormValues\(/);
   });
