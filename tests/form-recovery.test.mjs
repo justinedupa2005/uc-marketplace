@@ -37,6 +37,9 @@ describe("forms after a refused or lost submission", () => {
     forms.keepFormValues((data) => sent.push(data.form))({ currentTarget, preventDefault() { prevented++; } });
     assert.equal(prevented, 1);
     assert.deepEqual(sent, [currentTarget]);
+    // SecurityCheck holds back a submission by cancelling its event first.
+    forms.keepFormValues((data) => sent.push(data.form))({ currentTarget, defaultPrevented: true, preventDefault() { prevented++; } });
+    assert.equal(sent.length, 1);
   });
 
   test("a lost connection becomes a message, while answers and redirects pass through", async () => {
@@ -66,6 +69,7 @@ describe("forms after a refused or lost submission", () => {
     for (const file of ["register/check-email/check-email-form.tsx", "forgot-password/enter-code/enter-code-form.tsx"]) {
       assert.match(readFileSync(path.join(root, publicPages, file), "utf8"), /withConnectionFallback\(/, file);
     }
+    assert.match(readFileSync(path.join(root, "src/features/profiles/components/change-password-form.tsx"), "utf8"), /if \(event\.defaultPrevented\) return;/);
     assert.match(readFileSync(path.join(root, app, "sell/sell-form.tsx"), "utf8"), /onSubmit=\{keepFormValues\(/);
   });
 });

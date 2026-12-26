@@ -11,6 +11,8 @@ export const CONNECTION_LOST_MESSAGE =
  */
 export function keepFormValues(dispatch: (formData: FormData) => void) {
   return (event: FormEvent<HTMLFormElement>) => {
+    // The security check cancels a submission that has no token yet.
+    if (event.defaultPrevented) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(() => dispatch(formData));

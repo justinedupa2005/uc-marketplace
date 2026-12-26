@@ -115,6 +115,8 @@ export function ChangePasswordForm() {
         action={formAction}
         className="space-y-5"
         onSubmit={(event) => {
+          // The security check cancels a submission that has no token yet.
+          if (event.defaultPrevented) return;
           // Submitted here so a refused change keeps what was typed.
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
