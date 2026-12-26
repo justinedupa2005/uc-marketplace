@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 
@@ -9,6 +9,8 @@ import { verifyRegistrationCode, type VerificationCodeState } from "./actions";
 const initialState: VerificationCodeState = { message: null };
 
 export function CheckEmailForm() {
+  // Controlled, so a refused code does not clear it.
+  const [email, setEmail] = useState("");
   const [state, formAction, pending] = useActionState(
     verifyRegistrationCode,
     initialState,
@@ -21,6 +23,8 @@ export function CheckEmailForm() {
         <input
           id="email"
           name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           type="email"
           inputMode="email"
           autoComplete="email"
