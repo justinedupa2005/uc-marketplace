@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   startTransition,
   useActionState,
@@ -39,28 +39,73 @@ import { SellImagesSection } from "./_components/sell-images-section";
 import { useSellImages } from "./_hooks/use-sell-images";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
 import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
+import { keepFormValues } from "@/lib/forms";
 import { PRIVATE_IMAGE_EXTENSIONS } from "@/features/uploads/private-images";
 import { cancelListingUpload, prepareListingUpload } from "./actions";
 
-async function publishWithDirectUploads(previous: CreateListingState, formData: FormData): Promise<CreateListingState> {
+type PublishState = CreateListingState & {
+  /** An earlier attempt whose outcome never reached this page. */
+  unfinished?: { listingId: string; paths: string[] };
+};
+
+async function publishWithDirectUploads(previous: PublishState, formData: FormData): Promise<PublishState> {
   const files = formData.getAll("images").filter((value): value is File => value instanceof File);
   formData.delete("images");
+  const { unfinished, submissionId } = previous;
   if (!(await validateDirectImages(files))) return { ...previous, message: "Choose valid product images.", fieldErrors: { images: "Use 1–5 JPEG, PNG, or WebP images, each no larger than 5 MB." } };
-  const prepared = await prepareListingUpload(previous, formData);
-  if (!prepared.upload) return prepared;
+
+  let prepared: Awaited<ReturnType<typeof prepareListingUpload>>;
+  try {
+    // Remove the earlier draft so its token can be used again. If that attempt
+    // was published after all, preparing with the same token opens the listing
+    // instead of creating a duplicate.
+    if (unfinished) await cancelListingUpload(unfinished.listingId, submissionId, unfinished.paths);
+    prepared = await prepareListingUpload(previous, formData);
+  } catch (error) {
+    unstable_rethrow(error);
+    return {
+      fieldErrors: {},
+      // Nothing can be published yet. Without an earlier attempt to check, a
+      // new token avoids waiting for a draft this page never heard about.
+      submissionId: unfinished ? submissionId : crypto.randomUUID(),
+      unfinished,
+      message: "We lost the connection before your listing was published. Your details are still here. Check your connection and try again.",
+    };
+  }
+  if (!prepared.upload) return { ...prepared, unfinished };
+
   const { listingId, ownerId } = prepared.upload;
   const paths = files.map((file) => `${ownerId}/${listingId}/${crypto.randomUUID()}.${PRIVATE_IMAGE_EXTENSIONS[file.type]}`);
+  const attempt = { submissionId: prepared.submissionId, fieldErrors: {}, unfinished: { listingId, paths } };
   const uploaded = await uploadPrivateImages("listing-images", paths, files);
   if (uploaded !== "uploaded") {
-    const cleaned = await cancelListingUpload(listingId, prepared.submissionId, paths);
-    if (cleaned && uploaded === "limited") return { ...previous, message: `${UPLOAD_LIMIT_MESSAGE} Your listing was not published.`, fieldErrors: {} };
-    return { ...previous, message: cleaned ? "An image could not be uploaded. Your listing was not published; please try again." : "Upload failed and cleanup is pending. Check My Items before trying again.", fieldErrors: { images: "Check your connection and retry." } };
+    const cleaned = await cancelListingUpload(listingId, prepared.submissionId, paths).catch((error: unknown) => {
+      unstable_rethrow(error);
+      return false;
+    });
+    return {
+      ...attempt,
+      unfinished: cleaned ? undefined : attempt.unfinished,
+      message: uploaded === "limited"
+        ? `${UPLOAD_LIMIT_MESSAGE} Your listing was not published.`
+        : "An image could not be uploaded. Your listing was not published; please try again.",
+      fieldErrors: uploaded === "limited" ? {} : { images: "Check your connection and retry." },
+    };
   }
+
   const completion = new FormData();
   completion.set("submissionToken", prepared.submissionId);
   completion.set("listingId", listingId);
   completion.set("imagePaths", JSON.stringify(paths));
-  return createListing(previous, completion);
+  try {
+    return { ...(await createListing(previous, completion)), unfinished: attempt.unfinished };
+  } catch (error) {
+    unstable_rethrow(error);
+    return {
+      ...attempt,
+      message: "We lost the connection while publishing. Your details are still here. Try again and we'll check whether the listing was already published.",
+    };
+  }
 }
 
 type SellFormProps = {
@@ -70,7 +115,7 @@ type SellFormProps = {
 };
 
 type DismissedServerFeedback = {
-  state: CreateListingState;
+  state: PublishState;
   fields: ListingField[];
 };
 
@@ -105,7 +150,7 @@ export function SellForm({
 }: SellFormProps) {
   const router = useRouter();
   const [retryPending, startRetryTransition] = useTransition();
-  const initialState: CreateListingState = {
+  const initialState: PublishState = {
     message: null,
     fieldErrors: {},
     submissionId,
@@ -259,6 +304,7 @@ export function SellForm({
     <form
       ref={formRef}
       action={handleFormAction}
+      onSubmit={keepFormValues(handleFormAction)}
       noValidate
       aria-busy={pending}
       className="mt-8 space-y-7"

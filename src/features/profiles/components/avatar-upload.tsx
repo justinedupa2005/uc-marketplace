@@ -9,6 +9,11 @@ import { ProfileAvatar } from "@/features/profiles/components/profile-avatar";
 import { INITIAL_PROFILE_ACTION_STATE, ProfileFeedback } from "@/features/profiles/components/profile-feedback";
 import { getAvatarFileError } from "@/features/profiles/rules";
 import type { ProfileActionState } from "@/features/profiles/types";
+import { CONNECTION_LOST_MESSAGE, withConnectionFallback } from "@/lib/forms";
+
+const connectionLost = (): ProfileActionState => ({ status: "error", message: CONNECTION_LOST_MESSAGE });
+const saveAvatar = withConnectionFallback(uploadAvatar, connectionLost);
+const deleteAvatar = withConnectionFallback(removeAvatar, connectionLost);
 
 const subscribeToHydration = () => () => {};
 
@@ -31,7 +36,7 @@ export function AvatarUpload({ avatarUrl, fullName }: { avatarUrl: string | null
 
   const [uploadState, uploadAction, uploading] = useActionState(
     async (previousState: ProfileActionState, formData: FormData) => {
-      const result = await uploadAvatar(previousState, formData);
+      const result = await saveAvatar(previousState, formData);
       // Action forms reset file inputs after a completed request. Keep the
       // preview and submit state aligned with the input, including failures.
       clearSelection();
@@ -39,7 +44,7 @@ export function AvatarUpload({ avatarUrl, fullName }: { avatarUrl: string | null
     },
     INITIAL_PROFILE_ACTION_STATE,
   );
-  const [removeState, removeAction, removing] = useActionState(removeAvatar, INITIAL_PROFILE_ACTION_STATE);
+  const [removeState, removeAction, removing] = useActionState(deleteAvatar, INITIAL_PROFILE_ACTION_STATE);
   const pending = uploading || removing;
 
   useEffect(() => () => {
