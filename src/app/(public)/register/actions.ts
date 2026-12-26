@@ -39,7 +39,7 @@ function getRegistrationError(code: string | undefined) {
     case "validation_failed":
       return "Check your registration details and try again.";
     case "unexpected_failure":
-      return "Registration could not be completed. This email or student ID may already be associated with an account.";
+      return "Registration could not be completed. This email or student ID may already be associated with an account. If you registered with a mistyped email, wait an hour and try again.";
     default:
       return "Registration was unsuccessful. Please try again.";
   }
