@@ -99,8 +99,19 @@ python -I "$root\daily.py" $receipt.snapshot
 ```
 
 The laptop is a single point of failure. Plan a second separately secured
-copy and credential recovery before accepting real student data. No automatic
-pruning is authorized. Review disk space, provider transfer limits and
+copy and credential recovery before accepting real student data.
+
+Snapshots expire after 7 days, approved by the owner on 26 December 2026.
+After each daily capture, `watch.py backup` runs `expire.py apply`. It deletes
+every snapshot that would pass 7 days before the next daily run and removes the
+bytes from the vault. It runs even when the capture failed. It never deletes the
+snapshot in `verified.json`. If that one is too old it stays and the task reports
+`BACKUP_EXPIRY_HELD`, so a long gap in good backups needs fixing the same day.
+The monitor reports `BACKUP_EXPIRY_OVERDUE` when any snapshot is over 8 days
+old. A laptop that is off deletes nothing until it is on again. Run
+`python -I "$root\expire.py" plan` to see what is due without deleting.
+
+Review disk space, provider transfer limits and
 backup size weekly. The local job stops above 150 MiB of stored files,
 above 1,000 files or below 2 GiB free disk. These are operator safeguards,
 not provider quotas. Failed checks require investigation.

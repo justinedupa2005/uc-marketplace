@@ -10,7 +10,8 @@ not approved yet, so `approved` stays false.
   active administrator can read them, before and after review.
 - Students cannot delete a submitted image, and nothing else deletes one.
 - Deleting an account removes the review record but leaves its image behind.
-- The laptop recovery vault is never pruned, so it keeps every copied image.
+- The laptop recovery vault deletes snapshots after 7 days, since 26 December
+  2026. See [recoverability](prelaunch-readiness.md#5-maintain-recoverability).
 
 ## Proposed rule
 
@@ -126,10 +127,10 @@ by this staging rehearsal.
 ## Before production
 
 1. Have the 30-day period and the notice confirmed by the school privacy contact.
-2. Approve and enable pruning of the production recovery vault. Until then
-   deleted IDs survive there, and the backup sentence in the notice is false.
-   The scripts for that vault are not in this repository and were not reviewed.
-   Check whether their restore drill also needs an ID image to exist.
+2. Done 26 December 2026: the production recovery vault expires snapshots after
+   7 days. Its scripts are not in this repository. Its restore drill passes with
+   any number of ID images, including none. A laptop that is off delays expiry,
+   so watch for `BACKUP_EXPIRY_OVERDUE`.
 3. Give the daily job a schedule, after the daily backup. A laptop task fits the
    current setup. A hosted scheduler would not depend on the laptop being on.
 4. Set both flags to true in the same release, so the published wording and the

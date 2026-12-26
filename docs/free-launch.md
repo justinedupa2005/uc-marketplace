@@ -50,8 +50,8 @@ publicly. **Can wait** means soon after.
    from their sales, so do not assume the answer is yes.
 8. **Needed.** Have the school privacy contact confirm the notice at `/policies`
    and the 30 days for school IDs.
-9. **Needed.** Make the laptop recovery vault delete snapshots after 7 days. The
-   ID notice promises this, and that vault's scripts are not in this repository.
+9. **Done 26 December 2026.** The laptop recovery vault deletes snapshots after
+   7 days. See [recoverability](prelaunch-readiness.md#5-maintain-recoverability).
 10. **Needed.** After 7, 8 and 9, make one small wording change: remove "Pre-launch
     draft" and "Do not upload a real ID during testing", and set both flags in
     `config/school-id-retention.json` to `true` with their test. Until then the
