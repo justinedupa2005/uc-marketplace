@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 
 import { NavigationLink } from "@/components/navigation-blocker";
 import { SecurityCheck } from "@/components/security-check";
@@ -11,6 +11,11 @@ import { changePassword, requestPasswordReauthentication } from "@/features/prof
 import { INITIAL_PROFILE_ACTION_STATE, ProfileFeedback } from "@/features/profiles/components/profile-feedback";
 import type { ProfileActionState } from "@/features/profiles/types";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordSchema } from "@/lib/auth/validation";
+import { CONNECTION_LOST_MESSAGE, withConnectionFallback } from "@/lib/forms";
+
+const connectionLost = (): ProfileActionState => ({ status: "error", message: CONNECTION_LOST_MESSAGE });
+const savePassword = withConnectionFallback(changePassword, connectionLost);
+const requestCode = withConnectionFallback(requestPasswordReauthentication, connectionLost);
 
 function PasswordField({
   name,
@@ -64,7 +69,7 @@ function PasswordField({
 }
 
 function ReauthenticationRequest() {
-  const [state, formAction, pending] = useActionState(requestPasswordReauthentication, INITIAL_PROFILE_ACTION_STATE);
+  const [state, formAction, pending] = useActionState(requestCode, INITIAL_PROFILE_ACTION_STATE);
 
   return (
     <div className="space-y-3 rounded-lg border border-[#c4c5d5] bg-[#f9f9ff] p-4">
@@ -83,7 +88,7 @@ export function ChangePasswordForm() {
   const [needsReauthentication, setNeedsReauthentication] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (previousState: ProfileActionState, formData: FormData) => {
-      const result = await changePassword(previousState, formData);
+      const result = await savePassword(previousState, formData);
       if (result.requiresReauthentication) setNeedsReauthentication(true);
       if (result.status === "success") form.current?.reset();
       return result;
@@ -110,6 +115,8 @@ export function ChangePasswordForm() {
         action={formAction}
         className="space-y-5"
         onSubmit={(event) => {
+          // Submitted here so a refused change keeps what was typed.
+          event.preventDefault();
           const formData = new FormData(event.currentTarget);
           const password = String(formData.get("password") ?? "");
           const confirmation = String(formData.get("confirmPassword") ?? "");
@@ -118,7 +125,7 @@ export function ChangePasswordForm() {
           if (!result.success) errors.password = result.error.issues[0]?.message ?? "Choose a valid password.";
           if (password !== confirmation) errors.confirmPassword = "Passwords do not match.";
           setLocalErrors(errors);
-          if (Object.keys(errors).length) event.preventDefault();
+          if (Object.keys(errors).length === 0) startTransition(() => formAction(formData));
         }}
       >
         <fieldset disabled={pending} className="space-y-5">

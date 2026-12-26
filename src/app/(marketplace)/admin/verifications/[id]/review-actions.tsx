@@ -2,15 +2,19 @@
 
 import { useActionState, useRef } from "react";
 
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
+
 import { reviewVerification, type ReviewState } from "./actions";
 
 const initialState: ReviewState = { message: null };
 
+const saveReview = withConnectionFallback(reviewVerification, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function ReviewActions({ verificationId }: { verificationId: string }) {
   const approveDialog = useRef<HTMLDialogElement>(null);
   const rejectDialog = useRef<HTMLDialogElement>(null);
-  const [approveState, approveAction, approving] = useActionState(reviewVerification, initialState);
-  const [rejectState, rejectAction, rejecting] = useActionState(reviewVerification, initialState);
+  const [approveState, approveAction, approving] = useActionState(saveReview, initialState);
+  const [rejectState, rejectAction, rejecting] = useActionState(saveReview, initialState);
 
   return (
     <section aria-labelledby="review-actions-heading" className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
@@ -54,7 +58,7 @@ export function ReviewActions({ verificationId }: { verificationId: string }) {
       <dialog ref={rejectDialog} aria-labelledby="reject-heading" className="m-auto w-[min(100%-2rem,30rem)] rounded-xl border border-[#c4c5d5] bg-white p-6 text-[#121c2a] shadow-xl backdrop:bg-black/50">
         <h3 id="reject-heading" className="text-xl font-bold">Reject verification</h3>
         <p className="mt-3 text-sm leading-6 text-[#444653]">Give a specific reason so the student knows what to correct.</p>
-        <form action={rejectAction} className="mt-5 space-y-4">
+        <form action={rejectAction} onSubmit={keepFormValues(rejectAction)} className="mt-5 space-y-4">
           <input type="hidden" name="verificationId" value={verificationId} />
           <input type="hidden" name="decision" value="rejected" />
           <label className="block text-sm font-semibold" htmlFor="rejection-reason">Reason for rejection</label>

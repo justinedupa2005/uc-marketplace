@@ -15,6 +15,7 @@ import type {
   MarketplaceProduct,
 } from "@/features/listings/types";
 import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
+import { loadPage } from "@/lib/supabase/page-range";
 
 const FAVORITE_HISTORY_STATUSES = ["available", "reserved", "sold"] as const;
 
@@ -170,21 +171,23 @@ export async function getFavoriteListings(
     requestedPage <= FAVORITES_MAX_PAGE
       ? requestedPage
       : 1;
-  const offset = (page - 1) * FAVORITES_PAGE_SIZE;
   const {
     data: favorites,
     error: favoriteError,
     count,
-  } = await supabase
-    .from("favorites")
-    // Keep hidden or unavailable listings out before count/range pagination.
-    // The inner relation also applies the listings table's RLS policy.
-    .select("listing_id, created_at, listings!inner()", { count: "exact" })
-    .eq("user_id", user.id)
-    .in("listings.status", FAVORITE_HISTORY_STATUSES)
-    .order("created_at", { ascending: false })
-    .order("listing_id", { ascending: false })
-    .range(offset, offset + FAVORITES_PAGE_SIZE - 1);
+  } = await loadPage(
+    supabase
+      .from("favorites")
+      // Keep hidden or unavailable listings out before count/range pagination.
+      // The inner relation also applies the listings table's RLS policy.
+      .select("listing_id, created_at, listings!inner()", { count: "exact" })
+      .eq("user_id", user.id)
+      .in("listings.status", FAVORITE_HISTORY_STATUSES)
+      .order("created_at", { ascending: false })
+      .order("listing_id", { ascending: false }),
+    page,
+    FAVORITES_PAGE_SIZE,
+  );
 
   if (favoriteError) {
     console.warn("Unable to load favorites", { code: favoriteError.code });

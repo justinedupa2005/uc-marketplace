@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { isDailySignupLimitError, isEmailHookError } from "@/lib/abuse-limits";
+import { isDailySignupLimitError, isEmailHookError, isProfileRefusedError } from "@/lib/abuse-limits";
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
@@ -118,6 +118,11 @@ export async function register(
           message:
             "We couldn't send your confirmation email, so no account was created. Your details are fine. Please wait a minute and register again.",
         };
+      }
+
+      // The student ID is usually already used when the profile is refused.
+      if (isProfileRefusedError(error)) {
+        return { message: getRegistrationError("unexpected_failure") };
       }
 
       // The sign-up limit hook answers 429 without a Supabase error code.

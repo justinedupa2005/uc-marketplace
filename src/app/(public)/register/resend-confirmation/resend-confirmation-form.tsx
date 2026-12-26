@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 
 import {
   resendConfirmation,
@@ -16,16 +17,21 @@ const initialState: ResendConfirmationState = {
   message: null,
 };
 
+const resendAction = withConnectionFallback(resendConfirmation, () => ({
+  status: "error" as const,
+  message: CONNECTION_LOST_MESSAGE,
+}));
+
 export function ResendConfirmationForm({ codeMode, knownEmail = "" }: { codeMode: boolean; knownEmail?: string }) {
   const [email, setEmail] = useState(knownEmail);
   const [state, formAction, pending] = useActionState(
-    resendConfirmation,
+    resendAction,
     initialState,
   );
   const submitted = state.status === "success";
 
   return (
-    <form action={formAction} className="mt-7 space-y-5">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-5">
       <label className="block" htmlFor="email">
         <span className="mb-2 block text-sm font-semibold">Email address</span>
         <input

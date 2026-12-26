@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasLetterOrNumber } from "../../lib/text.mjs";
+
 export const LISTING_TITLE_MIN_LENGTH = 5;
 export const LISTING_TITLE_MAX_LENGTH = 100;
 export const LISTING_DESCRIPTION_MIN_LENGTH = 10;
@@ -101,7 +103,8 @@ const titleSchema = z.preprocess(
     .max(
       LISTING_TITLE_MAX_LENGTH,
       `Keep the title within ${LISTING_TITLE_MAX_LENGTH} characters.`,
-    ),
+    )
+    .refine(hasLetterOrNumber, "Use words in the title so buyers know what the item is."),
 );
 
 const descriptionSchema = z.preprocess(
@@ -116,7 +119,8 @@ const descriptionSchema = z.preprocess(
     .max(
       LISTING_DESCRIPTION_MAX_LENGTH,
       `Keep the description within ${LISTING_DESCRIPTION_MAX_LENGTH.toLocaleString()} characters.`,
-    ),
+    )
+    .refine(hasLetterOrNumber, "Use words in the description so buyers know what the item is."),
 );
 
 const categorySchema = z.preprocess(

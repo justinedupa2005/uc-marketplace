@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 
 import {
   requestPasswordReset,
@@ -16,10 +17,15 @@ const initialForgotPasswordState: ForgotPasswordState = {
   message: null,
 };
 
+const requestResetAction = withConnectionFallback(requestPasswordReset, () => ({
+  status: "error" as const,
+  message: CONNECTION_LOST_MESSAGE,
+}));
+
 export function ForgotPasswordForm({ codeMode }: { codeMode: boolean }) {
   const [email, setEmail] = useState("");
   const [state, formAction, pending] = useActionState(
-    requestPasswordReset,
+    requestResetAction,
     initialForgotPasswordState,
   );
   const submitted = state.status === "success";
@@ -35,7 +41,7 @@ export function ForgotPasswordForm({ codeMode }: { codeMode: boolean }) {
   }
 
   return (
-    <form action={formAction} className="mt-7 space-y-5">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-5">
       <label className="block" htmlFor="email">
         <span className="mb-2 block text-sm font-semibold">Email address</span>
         <input

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 
 import { prepareVerificationUpload, submitStudentVerification, type VerificationActionState } from "./actions";
 import { isSupportedSchoolIdImage } from "./validation";
@@ -34,9 +35,11 @@ async function verifyWithDirectUpload(previous: VerificationActionState, formDat
   return submitStudentVerification(previous, formData);
 }
 
+const verifyAction = withConnectionFallback(verifyWithDirectUpload, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function VerificationForm() {
   const [state, formAction, pending] = useActionState(
-    verifyWithDirectUpload,
+    verifyAction,
     initialState,
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -67,7 +70,7 @@ export function VerificationForm() {
   }
 
   return (
-    <form action={formAction} id="verification-form" aria-busy={pending} className="space-y-5">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} id="verification-form" aria-busy={pending} className="space-y-5">
       <section className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-bold">School ID</h2>
         <p className="mt-2 text-sm leading-6 text-[#444653]">

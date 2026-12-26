@@ -16,6 +16,8 @@ import type {
   MarketplaceProduct,
 } from "@/features/listings/types";
 import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
+import { loadPage } from "@/lib/supabase/page-range";
+import { truncateText } from "@/lib/text.mjs";
 
 export type MarketplaceListingsResult =
   | {
@@ -69,13 +71,12 @@ export async function getMarketplaceListings(
   options: MarketplaceBrowseOptions = {},
 ): Promise<MarketplaceListingsResult> {
   const { supabase, user } = await requireVerifiedActiveStudent("/marketplace");
-  const search = options.search?.trim().slice(0, 80);
+  const search = truncateText(options.search?.trim() ?? "", 80);
   const requestedPage = Number.isSafeInteger(options.page) ? options.page! : 1;
   const page = Math.min(
     MARKETPLACE_MAX_PAGE,
     Math.max(1, requestedPage),
   );
-  const offset = (page - 1) * MARKETPLACE_PAGE_SIZE;
   let query = supabase
     .from("listings")
     .select(listingCardSelection, { count: "exact" })
@@ -109,9 +110,10 @@ export async function getMarketplaceListings(
       .order("id", { ascending: false });
   }
 
-  const { data, error, count } = await query.range(
-    offset,
-    offset + MARKETPLACE_PAGE_SIZE - 1,
+  const { data, error, count } = await loadPage(
+    query,
+    page,
+    MARKETPLACE_PAGE_SIZE,
   );
 
   if (error) {

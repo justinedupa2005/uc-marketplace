@@ -11,12 +11,18 @@ import { updateProfile } from "@/features/profiles/actions";
 import { INITIAL_PROFILE_ACTION_STATE, ProfileFeedback } from "@/features/profiles/components/profile-feedback";
 import type { OwnProfile, ProfileActionState } from "@/features/profiles/types";
 import { COURSE_OPTIONS, YEAR_LEVEL_OPTIONS } from "@/lib/auth/options";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
+
+const saveProfile = withConnectionFallback<ProfileActionState>(updateProfile, () => ({
+  status: "error",
+  message: CONNECTION_LOST_MESSAGE,
+}));
 
 export function EditProfileForm({ profile }: { profile: OwnProfile }) {
   const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(profile.updatedAt);
   const [state, formAction, pending] = useActionState(
     async (previousState: ProfileActionState, formData: FormData) => {
-      const result = await updateProfile(previousState, formData);
+      const result = await saveProfile(previousState, formData);
       if (result.status === "success" && result.updatedAt) setExpectedUpdatedAt(result.updatedAt);
       return result;
     },
@@ -30,7 +36,7 @@ export function EditProfileForm({ profile }: { profile: OwnProfile }) {
   const yearLabel = YEAR_LEVEL_OPTIONS.find((option) => Number(option.value) === profile.yearLevel)?.label;
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} className="space-y-5">
       <input type="hidden" name="updatedAt" value={expectedUpdatedAt} />
       <ProfileFeedback state={state} />
       {profile.role === "student" && !profile.canEditIdentity && (

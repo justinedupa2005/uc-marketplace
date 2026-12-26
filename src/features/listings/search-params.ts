@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { truncateText } from "../../lib/text.mjs";
+
 export const MARKETPLACE_PAGE_SIZE = 12;
 export const MARKETPLACE_MAX_PAGE = 10_000;
 // Keep marketplace URL input aligned with the listing creation price ceiling.
@@ -109,12 +111,13 @@ function firstValue(value: string | string[] | undefined) {
 function normalizedSearch(value: string | undefined) {
   if (value === undefined) return undefined;
 
-  const normalized = value
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ")
-    .slice(0, 80)
-    .trim();
+  const normalized = truncateText(
+    value
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " "),
+    80,
+  ).trim();
 
   return normalized || undefined;
 }
