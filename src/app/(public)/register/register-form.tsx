@@ -1,9 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 import { COURSE_OPTIONS, YEAR_LEVEL_OPTIONS } from "@/lib/auth/options";
 
 import { register, type RegistrationState } from "./actions";
@@ -12,24 +13,20 @@ const initialRegistrationState: RegistrationState = {
   message: null,
 };
 
+const registerAction = withConnectionFallback(register, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function RegisterForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [state, formAction, pending] = useActionState(
-    register,
+    registerAction,
     initialRegistrationState,
   );
 
   return (
     <form
       action={formAction}
-      onSubmit={(event) => {
-        // React empties a form after its action. Submitting it ourselves keeps
-        // what the student typed when registration is refused.
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        startTransition(() => formAction(formData));
-      }}
+      onSubmit={keepFormValues(formAction)}
       className="mt-7 space-y-4"
       onInvalid={(event) => {
         const field = event.currentTarget.querySelector(":invalid");

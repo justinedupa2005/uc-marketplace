@@ -196,6 +196,11 @@ test("registration strips privilege metadata and normalizes only allowed student
 test("registration and recovery passwords enforce identical strength and confirmation contracts", () => {
   const strong = "Qa-secure-password-2026!";
   assert.equal(passwordSchema.safeParse(strong).success, true);
+  // Supabase Auth refuses more than 72 bytes, so accented letters count double.
+  assert.equal(passwordSchema.safeParse("Aa1!".padEnd(72, "x")).success, true);
+  for (const long of ["Aa1!".padEnd(73, "x"), "Aa1!" + "é".repeat(35)]) {
+    assert.match(passwordSchema.safeParse(long).error.issues[0].message, /too long\. Use up to 72 characters/);
+  }
   for (const password of ["Short1!", "lowercaseonly123!", "UPPERCASEONLY123!", "NoDigitsHerePlease!", "NoSymbolsHere123", "A".repeat(257)]) {
     assert.equal(passwordSchema.safeParse(password).success, false);
     assert.equal(resetPasswordSchema.safeParse({ password, confirmPassword: password }).success, false);

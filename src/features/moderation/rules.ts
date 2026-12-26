@@ -4,6 +4,7 @@ import type {
   ReportStatusFilter,
   UserStatusFilter,
 } from "./types";
+import { truncateText } from "../../lib/text.mjs";
 
 export const STUDENT_REPORT_REASONS = [
   "scam",
@@ -53,7 +54,7 @@ export function getReportKind(value: string | undefined): ReportKind {
 
 export function getAdminSearch(value: string | undefined): string {
   return typeof value === "string"
-    ? value.trim().replace(/[%_\\,]/g, "").slice(0, 80)
+    ? truncateText(value.trim().replace(/[%_\\,]/g, ""), 80)
     : "";
 }
 

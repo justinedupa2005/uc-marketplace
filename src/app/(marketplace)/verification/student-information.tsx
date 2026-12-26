@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 import { COURSE_OPTIONS, YEAR_LEVEL_OPTIONS } from "@/lib/auth/options";
 
 import { updateStudentInformation, type VerificationActionState } from "./actions";
@@ -19,6 +20,8 @@ const initialState: VerificationActionState = { message: null };
 const inputClass =
   "mt-1.5 h-11 w-full rounded-lg border border-[#c4c5d5] bg-white px-3 text-sm outline-none transition focus:border-[#0038a8] focus:ring-2 focus:ring-[#0038a8]/15 disabled:bg-[#f2f3f8]";
 
+const updateInformationAction = withConnectionFallback(updateStudentInformation, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function StudentInformation({
   fullName,
   studentIdNumber,
@@ -28,7 +31,7 @@ export function StudentInformation({
 }: StudentInformationProps) {
   const [editing, setEditing] = useState(false);
   const [state, formAction, pending] = useActionState(
-    updateStudentInformation,
+    updateInformationAction,
     initialState,
   );
   const courseLabel = COURSE_OPTIONS.find((option) => option.value === course)?.label;
@@ -59,7 +62,7 @@ export function StudentInformation({
       </div>
 
       {editing && editable ? (
-        <form action={formAction} className="mt-6 grid gap-4 sm:grid-cols-2">
+        <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold text-[#444653]">
             Full name
             <input

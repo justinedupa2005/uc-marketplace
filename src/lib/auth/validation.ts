@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { isAcceptedCourse } from "@/lib/auth/options";
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_SYMBOLS } from "./password-policy.mjs";
+import { NEW_PASSWORD_MAX_BYTES, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_SYMBOLS } from "./password-policy.mjs";
+import { hasLetterOrNumber } from "../text.mjs";
 
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH };
 
@@ -11,7 +12,10 @@ export const passwordSchema = z
     PASSWORD_MIN_LENGTH,
     `Password must contain at least ${PASSWORD_MIN_LENGTH} characters.`,
   )
-  .max(PASSWORD_MAX_LENGTH, "Password is too long.")
+  .refine(
+    (value) => new TextEncoder().encode(value).length <= NEW_PASSWORD_MAX_BYTES,
+    `Your password is too long. Use up to ${NEW_PASSWORD_MAX_BYTES} characters.`,
+  )
   .regex(/[a-z]/, "Password must include a lowercase letter.")
   .regex(/[A-Z]/, "Password must include an uppercase letter.")
   .regex(/[0-9]/, "Password must include a number.")
@@ -24,7 +28,8 @@ export const registrationSchema = z
       .string({ error: "Enter your full name." })
       .trim()
       .min(2, "Enter your full name.")
-      .max(100, "Your name is too long."),
+      .max(100, "Your name is too long.")
+      .refine(hasLetterOrNumber, "Enter your full name."),
     studentIdNumber: z
       .string({ error: "Enter your student ID number." })
       .trim()

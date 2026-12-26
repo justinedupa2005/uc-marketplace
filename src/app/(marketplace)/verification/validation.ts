@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isAcceptedCourse } from "@/lib/auth/options";
+import { hasLetterOrNumber } from "@/lib/text.mjs";
 
 export const MAX_SCHOOL_ID_BYTES = 5 * 1024 * 1024;
 
@@ -11,7 +12,7 @@ export const SCHOOL_ID_EXTENSIONS: Record<string, string> = {
 };
 
 export const studentInformationSchema = z.object({
-  fullName: z.string().trim().min(2, "Enter your full name.").max(100),
+  fullName: z.string().trim().min(2, "Enter your full name.").max(100).refine(hasLetterOrNumber, "Enter your full name."),
   studentIdNumber: z
     .string()
     .trim()

@@ -4,14 +4,17 @@ import { useActionState } from "react";
 
 import { CodeEmailField } from "@/components/code-email-field";
 import { FormNotification } from "@/components/form-notification";
+import { CONNECTION_LOST_MESSAGE, withConnectionFallback } from "@/lib/forms";
 
 import { verifyRecoveryCode, type RecoveryCodeState } from "./actions";
 
 const initialState: RecoveryCodeState = { message: null };
 
+const verifyCodeAction = withConnectionFallback(verifyRecoveryCode, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function EnterCodeForm({ knownEmail }: { knownEmail?: string }) {
   const [state, formAction, pending] = useActionState(
-    verifyRecoveryCode,
+    verifyCodeAction,
     initialState,
   );
 

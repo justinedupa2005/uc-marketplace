@@ -110,6 +110,19 @@ test("real authenticated mutations recover from offline networks, suppress dupli
       await seller.page.getByLabel("Price (PHP)").fill("650");
       await seller.page.locator("#listing-images").setInputFiles([qaLargeImage, qaImage]);
       await expect(seller.page.getByRole("img", { name: /Preview 1/ })).toBeVisible();
+      await seller.context.setOffline(true);
+      try {
+        await seller.page.getByRole("button", { name: "Publish Listing", exact: true }).click();
+        await expect(contentAlerts(seller.page)).toContainText("We lost the connection before your listing was published.");
+      } finally {
+        await seller.context.setOffline(false);
+      }
+      // Everything entered must survive the failed attempt, including choices
+      // that React's automatic form reset would clear.
+      await expect(seller.page.getByLabel("Product Title")).toHaveValue(title);
+      await expect(category).toHaveValue(categoryValue!);
+      await expect(seller.page.getByRole("radio", { name: /^Good/ })).toBeChecked();
+      await expect(seller.page.getByRole("img", { name: /Preview 1/ })).toBeVisible();
       const delayed = await holdQaMutation(seller.page, "/sell", title);
       try {
         await seller.page.getByRole("button", { name: "Publish Listing", exact: true }).press("Enter");
@@ -128,6 +141,47 @@ test("real authenticated mutations recover from offline networks, suppress dupli
         expect(delayed.requestCount, "Repeated activation while pending must send only one publication request").toBe(1);
       } finally {
         await delayed.dispose();
+      }
+    });
+
+    await test.step("a saved year level stays selected, so saving again cannot undo it", async () => {
+      await buyer.page.goto("/profile/edit");
+      const year = buyer.page.getByLabel("Year level");
+      const original = await year.inputValue();
+      const changed = original === "4" ? "3" : "4";
+      await year.selectOption(changed);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const saved = buyer.page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/profile/edit"));
+        await buyer.page.getByRole("button", { name: "Save Profile", exact: true }).click();
+        await saved;
+        await expect(buyer.page.getByText("Profile updated successfully.")).toBeVisible();
+        await expect(year).toBeEnabled();
+        await expect(year).toHaveValue(changed);
+      }
+      await buyer.page.reload();
+      await expect(year).toHaveValue(changed);
+    });
+
+    await test.step("a refused login keeps the email address", async () => {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        await page.goto(`${qaEnvironment().appURL}/login`);
+        await page.getByLabel("Email address").fill(buyer.account.email);
+        await page.getByLabel("Password", { exact: true }).fill("not-the-password");
+        await page.getByRole("button", { name: "Log In", exact: true }).click();
+        await expect(page.getByText(/^Unable to log in with those details/)).toBeVisible();
+        await expect(page.getByLabel("Email address")).toHaveValue(buyer.account.email);
+      } finally {
+        await context.close();
+      }
+    });
+
+    await test.step("a page past the end opens the last page", async () => {
+      for (const route of ["/marketplace", "/favorites", "/notifications", `/users/${seller.account.id}`]) {
+        await buyer.page.goto(`${route}?page=99`);
+        await expect(buyer.page).not.toHaveURL(/page=99/);
+        await expect(buyer.page.getByText(/temporarily unavailable/i)).toHaveCount(0);
       }
     });
 

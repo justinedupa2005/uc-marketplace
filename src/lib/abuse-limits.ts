@@ -20,6 +20,11 @@ export function isEmailHookError(error: LimitError) {
     || (typeof error?.message === "string" && /^Unexpected status code returned from hook\b/.test(error.message));
 }
 
+// Supabase Auth reports a profile the database refused only by this message.
+export function isProfileRefusedError(error: LimitError) {
+  return error?.message === "Database error saving new user";
+}
+
 // Storage does not forward the database code, only its message.
 export function isUploadLimitError(error: LimitError) {
   return typeof error?.message === "string" && error.message.startsWith("Upload limit reached");

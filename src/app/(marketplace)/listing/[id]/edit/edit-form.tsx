@@ -41,6 +41,7 @@ import { prepareListingEditUpload, updateListing, type UpdateListingState } from
 import { useEditableListingImages } from "./_hooks/use-editable-listing-images";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
 import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 import { PRIVATE_IMAGE_EXTENSIONS } from "@/features/uploads/private-images";
 
 async function saveWithDirectUploads(previous: UpdateListingState, formData: FormData): Promise<UpdateListingState> {
@@ -59,6 +60,11 @@ async function saveWithDirectUploads(previous: UpdateListingState, formData: For
   formData.set("newImagePaths", JSON.stringify(paths));
   return updateListing(previous, formData);
 }
+
+const saveListing = withConnectionFallback(saveWithDirectUploads, () => ({
+  message: CONNECTION_LOST_MESSAGE,
+  fieldErrors: {},
+}));
 
 const fieldIds: Record<ListingField, string> = {
   images: "edit-listing-images-section",
@@ -92,7 +98,7 @@ export function EditListingForm({
   categoryLoadError: boolean;
 }) {
   const initialState: UpdateListingState = { message: null, fieldErrors: {} };
-  const [actionState, formAction, pending] = useActionState(saveWithDirectUploads, initialState);
+  const [actionState, formAction, pending] = useActionState(saveListing, initialState);
   const [title, setTitle] = useState(listing.title);
   const [description, setDescription] = useState(listing.description);
   const [categoryId, setCategoryId] = useState(listing.categoryId);
@@ -203,7 +209,7 @@ export function EditListingForm({
   }
 
   return (
-    <form action={submit} noValidate aria-busy={pending} className="mt-8 space-y-7">
+    <form action={submit} onSubmit={keepFormValues(submit)} noValidate aria-busy={pending} className="mt-8 space-y-7">
       <input type="hidden" name="listingId" value={listing.id} />
       <input type="hidden" name="expectedUpdatedAt" value={listing.updatedAt} />
 

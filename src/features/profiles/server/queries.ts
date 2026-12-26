@@ -6,6 +6,7 @@ import { canEditProfileIdentity, canEditProfileYear, getPublicProfilePage, PUBLI
 import { getAvatarUrl } from "@/features/profiles/server/avatar-url";
 import type { OwnProfileResult, PublicProfileResult } from "@/features/profiles/types";
 import { parseAuthorizationProfile, requireAuthenticatedProfile, requireVerifiedActiveStudent } from "@/lib/auth/authorization";
+import { loadPage } from "@/lib/supabase/page-range";
 
 export async function getOwnProfile(nextPath = "/profile"): Promise<OwnProfileResult> {
   const { supabase, user, profile: authorization } = await requireAuthenticatedProfile(nextPath);
@@ -56,11 +57,14 @@ export async function getPublicProfile(userId: string, page = 1): Promise<Public
     return emptyPublicProfile(requestedPage, true);
   }
   if (!seller?.id) return emptyPublicProfile(requestedPage);
-  const { data, count, error } = await supabase.from("listings")
-    .select(listingCardSelection, { count: "exact" })
-    .eq("seller_id", userId).in("status", ["available", "reserved"])
-    .order("created_at", { ascending: false }).order("id", { ascending: false })
-    .range((requestedPage - 1) * PUBLIC_PROFILE_PAGE_SIZE, requestedPage * PUBLIC_PROFILE_PAGE_SIZE - 1);
+  const { data, count, error } = await loadPage(
+    supabase.from("listings")
+      .select(listingCardSelection, { count: "exact" })
+      .eq("seller_id", userId).in("status", ["available", "reserved"])
+      .order("created_at", { ascending: false }).order("id", { ascending: false }),
+    requestedPage,
+    PUBLIC_PROFILE_PAGE_SIZE,
+  );
   if (error) {
     console.warn("Unable to load public profile listings", { code: error.code });
     return emptyPublicProfile(requestedPage, true);

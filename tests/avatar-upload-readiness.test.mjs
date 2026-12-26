@@ -35,6 +35,7 @@ const baseOverrides = {
   "@/features/profiles/components/profile-avatar": { ProfileAvatar: ({ avatarUrl }) => jsx("div", { "data-avatar-url": avatarUrl }) },
   "@/features/profiles/components/profile-feedback": { INITIAL_PROFILE_ACTION_STATE: idle, ProfileFeedback: () => null },
   "@/features/profiles/rules": profileRules,
+  "@/lib/forms": compile("src/lib/forms.ts"),
 };
 
 function elements(node) {

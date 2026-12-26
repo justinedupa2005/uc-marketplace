@@ -12,6 +12,7 @@ import {
   getCurrentAccessContext,
   requireAuthenticatedProfile,
 } from "@/lib/auth/authorization";
+import { loadPage } from "@/lib/supabase/page-range";
 
 type NotificationRow = {
   id: string;
@@ -65,15 +66,17 @@ export async function getNotifications(requestedPage = 1): Promise<Notifications
   };
   if (!state) return unavailable;
 
-  const offset = (page - 1) * NOTIFICATIONS_PAGE_SIZE;
-  const { data, count, error } = await supabase
-    .from("notifications")
-    .select(notificationSelection, { count: "exact" })
-    .eq("user_id", user.id)
-    .lte("created_at", state.snapshotAt)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + NOTIFICATIONS_PAGE_SIZE - 1);
+  const { data, count, error } = await loadPage(
+    supabase
+      .from("notifications")
+      .select(notificationSelection, { count: "exact" })
+      .eq("user_id", user.id)
+      .lte("created_at", state.snapshotAt)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }),
+    page,
+    NOTIFICATIONS_PAGE_SIZE,
+  );
   if (error) {
     console.warn("Unable to load notifications", { code: error.code });
     return unavailable;

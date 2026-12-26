@@ -29,6 +29,7 @@ export const DEFAULT_DATABASE_CHECKS = Object.freeze([
   "abuse_limits_rls_smoke.sql",
   "email_overflow_smoke.sql",
   "school_id_retention_rls_smoke.sql",
+  "student_id_release_smoke.sql",
 ]);
 
 // Exact tracked assertion labels, never labels supplied by a database response.

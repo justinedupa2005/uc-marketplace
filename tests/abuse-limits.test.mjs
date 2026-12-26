@@ -109,7 +109,8 @@ test("a sign-up undone because its email failed says so and invites a retry", as
     for (const [error, expected] of [
       [{ status: 500, message: "Unexpected status code returned from hook: 500" }, /confirmation email.*no account was created.*register again/],
       [{ status: 422, code: "hook_timeout", message: "Failed to reach hook" }, /confirmation email.*no account was created/],
-      [{ status: 500, message: "Database error saving new user" }, /^Registration was unsuccessful/],
+      [{ status: 500, message: "Database error saving new user" }, /student ID may already be associated/],
+      [{ status: 500, message: "Internal Server Error" }, /^Registration was unsuccessful/],
     ]) {
       globalThis[fixtureKey] = { client: { auth: { async signUp() { return { data: {}, error }; } } } };
       assert.match((await register({ message: null }, form(registration))).message, expected);

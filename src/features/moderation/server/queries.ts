@@ -26,6 +26,7 @@ import type {
   UserStatusFilter,
 } from "@/features/moderation/types";
 import { requireActiveAdmin } from "@/lib/auth/authorization";
+import { loadPage, type CountedResult } from "@/lib/supabase/page-range";
 
 type UserRow = {
   id: string;
@@ -180,10 +181,11 @@ export async function getAdminUsers({
     .eq("role", "student");
   if (selectedStatus !== "all") request = request.eq("account_status", selectedStatus);
   if (search) request = request.ilike("full_name", `%${search}%`);
-  const { data, count, error } = await request
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range((requestedPage - 1) * ADMIN_PAGE_SIZE, requestedPage * ADMIN_PAGE_SIZE - 1);
+  const { data, count, error } = await loadPage(
+    request.order("created_at", { ascending: false }).order("id", { ascending: false }),
+    requestedPage,
+    ADMIN_PAGE_SIZE,
+  );
   if (error) {
     console.warn("Unable to load students", { code: error.code });
     return emptyPage(requestedPage);
@@ -219,10 +221,11 @@ export async function getAdminListings({
   let request = supabase.from("listings").select(listingSelection, { count: "exact" });
   if (selectedStatus !== "all") request = request.eq("status", selectedStatus);
   if (search) request = request.ilike("title", `%${search}%`);
-  const { data, count, error } = await request
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range((requestedPage - 1) * ADMIN_PAGE_SIZE, requestedPage * ADMIN_PAGE_SIZE - 1);
+  const { data, count, error } = await loadPage(
+    request.order("created_at", { ascending: false }).order("id", { ascending: false }),
+    requestedPage,
+    ADMIN_PAGE_SIZE,
+  );
   if (error) {
     console.warn("Unable to load moderation listings", { code: error.code });
     return emptyPage(requestedPage);
@@ -315,10 +318,11 @@ export async function getAdminReports({
     : supabase.from("student_reports").select(studentReportSelection, { count: "exact" });
   if (selectedStatus === "open") request = request.in("status", ["pending", "reviewing"]);
   else if (selectedStatus !== "all") request = request.eq("status", selectedStatus);
-  const { data, count, error } = await request
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range((requestedPage - 1) * ADMIN_PAGE_SIZE, requestedPage * ADMIN_PAGE_SIZE - 1);
+  const { data, count, error } = await loadPage<CountedResult>(
+    request.order("created_at", { ascending: false }).order("id", { ascending: false }),
+    requestedPage,
+    ADMIN_PAGE_SIZE,
+  );
   if (error) {
     console.warn("Unable to load reports", { code: error.code });
     return emptyPage(requestedPage);
