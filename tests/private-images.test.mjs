@@ -122,6 +122,8 @@ test("an upload refused by the limit is reported as a limit after the same clean
   assert.equal(fixture.removed.length, 2);
 });
 
+const forms = compile("src/lib/forms.ts", { "next/navigation": createRequire(import.meta.url)("next/navigation") });
+
 test("all three actual browser pipelines remove file bytes before calling either Server Action", async () => {
   for (const flow of ["sell", "edit", "verification"]) {
     const fixture = directFixture();
@@ -144,7 +146,7 @@ test("all three actual browser pipelines remove file bytes before calling either
     };
     const name = flow === "sell" ? "publishWithDirectUploads" : flow === "edit" ? "saveWithDirectUploads" : "verifyWithDirectUpload";
     const file = flow === "sell" ? "sell/sell-form.tsx" : flow === "edit" ? "listing/[id]/edit/edit-form.tsx" : "verification/verification-form.tsx";
-    const pipeline = compile(`src/app/(marketplace)/${file}`, { "./actions": actions, "@/features/uploads/direct-upload": fixture.api, "@/features/uploads/private-images": fixture.policy }, `\nmodule.exports.testAction = ${name};`);
+    const pipeline = compile(`src/app/(marketplace)/${file}`, { "./actions": actions, "@/features/uploads/direct-upload": fixture.api, "@/features/uploads/private-images": fixture.policy, "@/lib/forms": forms }, `\nmodule.exports.testAction = ${name};`);
     await pipeline.testAction({ message: null, fieldErrors: {}, submissionId: nonce }, form);
     assert.equal(prepared, 1);
     assert.equal(finalized, 1);

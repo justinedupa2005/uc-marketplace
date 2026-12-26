@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 
 import { login, type LoginState } from "./actions";
 
@@ -16,15 +17,17 @@ type LoginFormProps = {
   nextPath: string;
 };
 
+const loginAction = withConnectionFallback(login, () => ({ message: CONNECTION_LOST_MESSAGE }));
+
 export function LoginForm({ nextPath }: LoginFormProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [state, formAction, pending] = useActionState(
-    login,
+    loginAction,
     initialLoginState,
   );
 
   return (
-    <form action={formAction} className="mt-7 space-y-5">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-5">
       <input type="hidden" name="next" value={nextPath} />
 
       <label className="block" htmlFor="email">
@@ -78,7 +81,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
               strokeLinejoin="round"
               className="size-5"
             >
-              <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6Z" />
+              <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z" />
               <circle cx="12" cy="12" r="2.5" />
               {passwordVisible && <path d="M3 3 21 21" />}
             </svg>

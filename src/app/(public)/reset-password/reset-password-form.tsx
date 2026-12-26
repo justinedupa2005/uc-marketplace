@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import { logout } from "@/features/auth/actions";
 import { FormNotification } from "@/components/form-notification";
+import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
 
 import { updatePassword, type ResetPasswordState } from "./actions";
 
@@ -12,11 +13,16 @@ const initialResetPasswordState: ResetPasswordState = {
   status: "idle",
 };
 
+const updatePasswordAction = withConnectionFallback(updatePassword, () => ({
+  status: "error" as const,
+  message: CONNECTION_LOST_MESSAGE,
+}));
+
 export function ResetPasswordForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [state, formAction, pending] = useActionState(
-    updatePassword,
+    updatePasswordAction,
     initialResetPasswordState,
   );
 
@@ -37,7 +43,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form action={formAction} className="mt-7 space-y-4">
+    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-4">
       <div>
         <label className="mb-2 block text-sm font-semibold" htmlFor="password">
           New password
