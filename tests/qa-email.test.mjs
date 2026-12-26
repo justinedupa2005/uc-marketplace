@@ -115,12 +115,13 @@ test("signup extraction follows the application's eight-digit email OTP mode", (
   for (const Text of ["123456", "123456789", "12345678 or 87654321", "no code"]) {
     assert.throws(() => extractEmailCredential({ Text }, credentialOptions()), /exactly one eight-digit/);
   }
-  assert.throws(() => extractEmailCredential({ Text: "123456" }, { ...credentialOptions(), otpLength: 6 }), /eight-digit signup/);
+  assert.deepEqual(extractEmailCredential({ Text: "Enter 12345678" }, credentialOptions("recovery")), { email, token: "12345678", type: "recovery" });
+  assert.throws(() => extractEmailCredential({ Text: "123456" }, { ...credentialOptions(), otpLength: 6 }), /eight-digit codes/);
 });
 
 test("link extraction supports default Auth links and direct application token hash callbacks", () => {
   const recovery = `${appOrigin}/auth/recovery?token_hash=${tokenHash}&type=recovery`;
-  assert.deepEqual(extractEmailCredential({ HTML: `<a href="${recovery.replace("&", "&amp;")}">Reset</a>` }, credentialOptions("recovery")), { token_hash: tokenHash, type: "recovery" });
+  assert.deepEqual(extractEmailCredential({ HTML: `<a href="${recovery.replace("&", "&amp;")}">Reset</a>` }, credentialOptions("recovery", "link")), { token_hash: tokenHash, type: "recovery" });
   const signup = `${authOrigin}/auth/v1/verify?token=${tokenHash}&type=email&redirect_to=${encodeURIComponent(`${appOrigin}/auth/confirm`)}`;
   assert.deepEqual(extractEmailCredential({ Text: signup }, credentialOptions("signup", "link")), { token_hash: tokenHash, type: "email" });
   assert.throws(() => extractEmailCredential({ Text: signup }, credentialOptions()), /eight-digit/);
@@ -133,7 +134,7 @@ test("captured links refuse hosted, foreign-port, wrong callback, or credential-
     `${appOrigin}/auth/confirm?token_hash=${tokenHash}&type=recovery`,
     `http://127.0.0.1:9999/auth/recovery?token_hash=${tokenHash}&type=recovery`,
     `http://secret@127.0.0.1:3106/auth/recovery?token_hash=${tokenHash}&type=recovery`,
-  ]) assert.throws(() => extractEmailCredential({ Text: url }, credentialOptions("recovery")), (error) => /local QA|explicit QA/.test(error.message) && !error.message.includes(tokenHash));
+  ]) assert.throws(() => extractEmailCredential({ Text: url }, credentialOptions("recovery", "link")), (error) => /local QA|explicit QA/.test(error.message) && !error.message.includes(tokenHash));
 });
 
 test("captured links refuse ambiguous verification query parameters", () => {
@@ -141,7 +142,7 @@ test("captured links refuse ambiguous verification query parameters", () => {
     `token_hash=${tokenHash}&type=recovery&type=recovery`,
     `token_hash=${tokenHash}&token=${tokenHash}&type=recovery`,
     `token_hash=${tokenHash}&token_hash=${tokenHash}&type=recovery`,
-  ]) assert.throws(() => extractEmailCredential({ Text: `${appOrigin}/auth/recovery?${query}` }, credentialOptions("recovery")), /unambiguous verification/);
+  ]) assert.throws(() => extractEmailCredential({ Text: `${appOrigin}/auth/recovery?${query}` }, credentialOptions("recovery", "link")), /unambiguous verification/);
 });
 
 test("expected Auth denials reject rate limits, wrong codes, server errors, and successful sessions", () => {
@@ -183,7 +184,7 @@ function mockedAcceptance({ pendingError = "email_not_confirmed", recoveryMethod
     },
     async signOut() { calls.push("signOut"); return { error: null }; },
     async resend(parameters) { calls.push(`resend:${parameters.type}`); code = "87654321"; messages.push(message("resend", code)); return success(); },
-    async resetPasswordForEmail(_email, options) { calls.push("resetPasswordForEmail"); assert.equal(options.redirectTo, `${appOrigin}/auth/recovery`); messages.push(message("recovery", `${appOrigin}/auth/recovery?token_hash=${tokenHash}&type=recovery`)); return success(); },
+    async resetPasswordForEmail(_email, options) { calls.push("resetPasswordForEmail"); assert.equal(options.redirectTo, `${appOrigin}/auth/recovery`); messages.push(message("recovery", "11223344")); return success(); },
     async getClaims() { calls.push("getClaims"); return success({ claims: { sub: id, amr: [{ method: recoveryMethod }] } }); },
     async updateUser(attributes) { calls.push("updateUser"); password = attributes.password; return success({ user: user() }); },
   } });

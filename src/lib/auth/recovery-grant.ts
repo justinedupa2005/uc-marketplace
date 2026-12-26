@@ -20,6 +20,8 @@ type GrantPayload = {
 export type RecoveryCallback =
   | { kind: "token_hash"; tokenHash: string }
   | { kind: "pkce"; code: string; flowId?: string };
+/** `email_code` is typed by the student instead of arriving in a callback. */
+export type RecoverySource = RecoveryCallback["kind"] | "email_code";
 
 function signingKey(secret: string | undefined) {
   // Configure 32-64 cryptographically random bytes encoded as hex. There is
@@ -98,12 +100,12 @@ export function hasAuthenticationMethod(claims: unknown, method: "otp" | "recove
 }
 
 /** Accept live, verified claims only; callback provenance decides the AMR gate. */
-export function getRecoverySessionIdentity(claims: unknown, userId: string, kind: RecoveryCallback["kind"]) {
+export function getRecoverySessionIdentity(claims: unknown, userId: string, kind: RecoverySource) {
   if (!identityPattern.test(userId) || !claims || typeof claims !== "object") return null;
   const fields = claims as { sub?: unknown; session_id?: unknown };
   if (fields.sub !== userId || typeof fields.session_id !== "string" || !identityPattern.test(fields.session_id)) return null;
   const allowed = hasAuthenticationMethod(claims, "recovery")
-    || (kind === "token_hash" && hasAuthenticationMethod(claims, "otp"));
+    || (kind !== "pkce" && hasAuthenticationMethod(claims, "otp"));
   return allowed ? { userId, sessionId: fields.session_id } : null;
 }
 

@@ -23,16 +23,16 @@ function getPasswordUpdateError(code: string | undefined) {
       return "Choose a password that is different from your current password.";
     case "reauthentication_needed":
     case "reauthentication_not_valid":
-      return "This password reset link is no longer valid. Request a new one.";
+      return "This password reset is no longer valid. Request a new one.";
     case "session_not_found":
     case "session_expired":
     case "refresh_token_not_found":
     case "refresh_token_already_used":
-      return "This password reset link is invalid or has expired.";
+      return "This password reset is invalid or has expired.";
     case "over_request_rate_limit":
       return "Too many attempts. Please wait and try again.";
     default:
-      return "Your password could not be updated. Request a new reset link and try again.";
+      return "Your password could not be updated. Request a new password reset and try again.";
   }
 }
 

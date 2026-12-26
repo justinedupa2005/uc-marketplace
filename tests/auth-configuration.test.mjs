@@ -34,7 +34,7 @@ test("provider policy enforces twelve characters, four character classes and con
     assert.equal(policy.mailer_secure_email_change_enabled, true);
     assert.equal(policy.security_update_password_require_reauthentication, true);
     assert.equal(policy.refresh_token_rotation_enabled, true);
-    assert.equal(policy.mailer_otp_exp, mode === "staging" ? 60 : 900);
+    assert.equal(policy.mailer_otp_exp, 900);
     assert.equal(policy.uri_allow_list, `${registry[mode].appOrigin}/auth/confirm,${registry[mode].appOrigin}/auth/recovery`);
     assert.doesNotMatch(policy.uri_allow_list, /\*|localhost|127\.0\.0\.1/);
     for (const field of ["smtp_pass", "smtp_user", "smtp_host", "disable_signup", "password_hibp_enabled", "sessions_timebox"]) assert.equal(field in policy, false);
@@ -48,24 +48,17 @@ test("plans preserve stronger existing numeric controls and reject arbitrary cre
   for (const name of ["smtp_pass", "disable_signup", "external_google_enabled", "jwt_secret"]) assert.throws(() => planAuthSettings({}, { ...desired, [name]: "not-allowed" }));
 });
 
-test("branded templates use typed application callbacks and approved support without user metadata", async () => {
+test("branded templates carry a code, no web link, and approved support without user metadata", async () => {
   const production = await authTemplates("production");
-  const staging = await authTemplates("staging");
-  assert.match(production.mailer_templates_confirmation_content, /\/auth\/confirm\?token_hash={{ \.TokenHash }}&amp;type=email/);
-  assert.match(production.mailer_templates_recovery_content, /\/auth\/recovery\?token_hash={{ \.TokenHash }}&amp;type=recovery/);
-  assert.match(production.mailer_templates_email_change_content, /type=email_change/);
-  assert.match(staging.mailer_templates_confirmation_content, /{{ \.Token }}/);
-  assert.doesNotMatch(staging.mailer_templates_confirmation_content, /TokenHash/);
-  const reset = staging.mailer_templates_recovery_content;
-  assert.match(reset, />{{ \.SiteURL }}\/auth\/recovery\?token_hash={{ \.TokenHash }}&amp;type=recovery<\/p>/);
-  assert.equal(reset.match(/{{ \.TokenHash }}/g)?.length, 1);
-  assert.doesNotMatch(reset, /href\s*=\s*["'](?!mailto:)/i);
-  assert.match(production.mailer_templates_recovery_content, /href="{{ \.SiteURL }}\/auth\/recovery\?/);
+  assert.deepEqual(await authTemplates("staging"), production);
   for (const [name, value] of Object.entries(production)) {
     assert.match(value, /UC Marketplace/);
     if (name.endsWith("_content")) {
       assert.ok(value.includes(`mailto:${contact.supportEmail}`));
       assert.match(value, /viewport/);
+      assert.equal(value.match(/{{ \.Token }}/g)?.length, 1);
+      // Brevo rewrites web links to its own tracking address.
+      assert.doesNotMatch(value, /TokenHash|SiteURL|ConfirmationURL|https?:|href\s*=\s*["'](?!mailto:)/i);
       assert.doesNotMatch(value, /{{\s*\.Data|{{\s*\.Email|<script|<img|__SUPPORT/);
     }
   }

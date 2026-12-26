@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
+import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { createClient } from "@/lib/supabase/server";
 import { reportOperationalEvent } from "@/lib/observability/events";
 
@@ -21,8 +22,10 @@ export type ForgotPasswordState = {
   message: string | null;
 };
 
-const GENERIC_SUCCESS_MESSAGE =
-  "If an account exists for that email address, check your inbox for a password reset link. Wait before requesting another link.";
+function getGenericSuccessMessage() {
+  const credential = usesCodeConfirmation() ? "code" : "link";
+  return `If an account exists for that email address, check your inbox for a password reset ${credential}. Wait before requesting another ${credential}.`;
+}
 
 export async function requestPasswordReset(
   _previousState: ForgotPasswordState,
@@ -62,14 +65,14 @@ export async function requestPasswordReset(
 
       // Keep the response indistinguishable for registered and unregistered
       // addresses. Operational details remain server-side only.
-      return { status: "success", message: GENERIC_SUCCESS_MESSAGE };
+      return { status: "success", message: getGenericSuccessMessage() };
     }
   } catch {
     reportOperationalEvent("email_request_failed", { operation: "recover" });
     // Provider throttles/outages can depend on whether an account exists.
     // Valid email inputs always receive the same public response; never retry.
-    return { status: "success", message: GENERIC_SUCCESS_MESSAGE };
+    return { status: "success", message: getGenericSuccessMessage() };
   }
 
-  return { status: "success", message: GENERIC_SUCCESS_MESSAGE };
+  return { status: "success", message: getGenericSuccessMessage() };
 }

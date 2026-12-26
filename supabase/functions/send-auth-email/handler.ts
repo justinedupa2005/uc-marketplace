@@ -38,7 +38,7 @@ const ALERTS: Record<string, [subject: string, text: string]> = {
   free_all_used: ["All of today's free emails are used", "Password reset and other account emails may now arrive late or expired until the free allowance renews. Nothing is being charged."],
   free_used_up: ["Free emails used up for now", "Today's free account emails are used up. New ones are going through the paid provider automatically. Students are not affected."],
   budget_80: ["80% of this month's email budget is used", "Paid account emails have reached 80% of the monthly budget. Raise the budget if you expect more sign-ups, and check for a sign-up flood."],
-  budget_reached: ["Monthly email budget reached: emails may be late", "The monthly budget is spent. Account emails now wait for the next free allowance, so confirmation links may arrive late or expired. Raise the budget to resume at once."],
+  budget_reached: ["Monthly email budget reached: emails may be late", "The monthly budget is spent. Account emails now wait for the next free allowance, so codes may arrive late or expired. Raise the budget to resume at once."],
   free_failed: ["Free email provider failed", "The free provider did not accept an email. If paid email is on, it took over; otherwise the student was asked to try again. Check the free provider's status and key."],
   paid_failed: ["Paid email provider failed", "The paid provider did not accept an email, so the free provider was used and delivery may be late. Check the paid provider's approval, key and status."],
 };
@@ -84,7 +84,7 @@ export function buildEmails(payload: unknown, appOrigin: string): Email[] {
   return emails;
 }
 
-/** Fixed codes only, so a log line can never hold an address or a link. */
+/** Fixed codes only, so a log line can never hold an address or a code. */
 function failureCode(error: unknown) {
   return error instanceof Error && /^[A-Z_]+$/.test(error.message) ? error.message : "DELIVERY_FAILED";
 }
@@ -193,7 +193,7 @@ export function createHandler(config: EmailConfig, dependencies: Dependencies) {
       await deliver(buildEmails(JSON.parse(body), config.appOrigin));
       return Response.json({});
     } catch (error) {
-      // Codes only: the payload holds an address and a working account link.
+      // Codes only: the payload holds an address and a working account code.
       console.error("Account email failed", { code: failureCode(error) });
       return Response.json({ error: { http_code: 500, message: "Email could not be sent." } }, { status: 500 });
     }

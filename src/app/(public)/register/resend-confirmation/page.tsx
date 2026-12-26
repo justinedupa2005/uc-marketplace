@@ -31,7 +31,7 @@ export default async function ResendConfirmationPage() {
           Need a new confirmation {codeMode ? "code" : "link"}?
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#444653]">
-          Enter the email used to register. We&apos;ll send a new {codeMode ? "one-minute code" : "link"} if the account still needs confirmation.
+          Enter the email used to register. We&apos;ll send a new {codeMode ? "code" : "link"} if the account still needs confirmation.
         </p>
 
         <ResendConfirmationForm codeMode={codeMode} />

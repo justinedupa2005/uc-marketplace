@@ -15,7 +15,7 @@ import applicationRegistry from "../config/environments.json" with { type: "json
 const application = (mode = "staging") => ({ APP_ENV: mode,
   NEXT_PUBLIC_SUPABASE_URL: `https://${registry[mode].supabaseProjectRef}.supabase.co`,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: `sb_publishable_${randomBytes(24).toString("base64url")}`,
-  NEXT_PUBLIC_APP_URL: registry[mode].appOrigin, AUTH_RECOVERY_SECRET: randomBytes(32).toString("hex"), EMAIL_CONFIRMATION_MODE: "link" });
+  NEXT_PUBLIC_APP_URL: registry[mode].appOrigin, AUTH_RECOVERY_SECRET: randomBytes(32).toString("hex"), EMAIL_CONFIRMATION_MODE: "code" });
 const local = () => ({ ...application(), APP_ENV: "local", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_APP_URL: "http://localhost:3000" });
 
 test("environment preflight checks production dotenv files, regardless of the caller's NODE_ENV", { timeout: 60_000 }, async () => {

@@ -31,7 +31,7 @@ export default function PoliciesPage() {
       <section aria-labelledby="terms">
         <h2 id="terms">Terms and conditions</h2>
         <h3>Participation</h3>
-        <p>UC Marketplace is intended for UC Main students. Use your own account, keep sign-in links private and provide accurate information. List only items you own or have permission to sell. Describe defects, prices and availability honestly. Respect reservations and tell the other person promptly if plans change.</p>
+        <p>UC Marketplace is intended for UC Main students. Use your own account, keep sign-in codes private and provide accurate information. List only items you own or have permission to sell. Describe defects, prices and availability honestly. Respect reservations and tell the other person promptly if plans change.</p>
         <h3>Prohibited items and conduct</h3>
         <p>Do not offer stolen or counterfeit goods, weapons, drugs, alcohol, tobacco, vapes, restricted products, personal data, credentials or academic cheating services. No scams, impersonation, harassment, spam, misleading listings, false reports or attempts to evade restrictions.</p>
         <h3>Transactions and disputes</h3>

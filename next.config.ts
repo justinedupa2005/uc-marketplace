@@ -75,6 +75,7 @@ const nextConfig: NextConfig = {
       "/register/check-email",
       "/register/resend-confirmation",
       "/forgot-password",
+      "/forgot-password/enter-code",
       "/reset-password",
       "/account-status",
       "/marketplace",

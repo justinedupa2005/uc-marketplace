@@ -1,7 +1,8 @@
 import "server-only";
 
-// Keep the link flow until the hosted Confirm sign up template and OTP expiry
-// have both been changed. The default email provider cannot send custom codes.
+// The repository's email templates contain only codes, for registration and
+// password reset. Link mode remains for a project still using Supabase's default
+// emails, which cannot carry a code.
 export function usesCodeConfirmation() {
   return process.env.EMAIL_CONFIRMATION_MODE === "code";
 }

@@ -43,11 +43,11 @@ export function extractEmailCredential(message, { purpose, email, supabaseUrl, a
   check(["signup", "recovery"].includes(purpose) && ["code", "link"].includes(confirmationMode), "Email acceptance requires a supported workflow and confirmation mode.");
   const text = [message?.Text, typeof message?.HTML === "string" ? message.HTML.replace(/<[^>]*>/g, " ") : ""]
     .filter((value) => typeof value === "string").map(decodeHtml).join("\n");
-  if (purpose === "signup" && confirmationMode === "code") {
-    check(otpLength === 8, "The application requires eight-digit signup codes.");
+  if (confirmationMode === "code") {
+    check(otpLength === 8, "The application requires eight-digit codes.");
     const codes = [...new Set([...text.matchAll(/(?<!\d)\d{8}(?!\d)/g)].map((match) => match[0]))];
-    check(codes.length === 1, "The captured signup message must contain exactly one eight-digit code.");
-    return { email, token: codes[0], type: "email" };
+    check(codes.length === 1, "The captured message must contain exactly one eight-digit code.");
+    return { email, token: codes[0], type: purpose === "recovery" ? "recovery" : "email" };
   }
   const contents = decodeHtml([message?.Text, message?.HTML].filter((value) => typeof value === "string").join("\n"));
   const urls = [...new Set([...contents.matchAll(/https?:\/\/[^\s<>"']+/g)].map((match) => match[0]))];
@@ -156,8 +156,8 @@ export async function runEmailChecks(context, {
     // not establish the application's HTTP-only recovery marker or PKCE flow.
     check(claims.claims?.sub === account.id && Array.isArray(claims.claims.amr) && claims.claims.amr.some((method) => method?.method === "otp"), "SMTP recovery token verification must establish this fixture's OTP session.");
     count += 1;
-    const recoveryReplay = await callEmailAuth(() => createPublicClient().auth.verifyOtp(recoveryCredential), "Recovery link replay");
-    check(isExpectedEmailAuthDenial(recoveryReplay, "otp_expired"), "A consumed password recovery link must be rejected as an expired or invalid OTP.");
+    const recoveryReplay = await callEmailAuth(() => createPublicClient().auth.verifyOtp(recoveryCredential), "Recovery replay");
+    check(isExpectedEmailAuthDenial(recoveryReplay, "otp_expired"), "A consumed password recovery credential must be rejected as an expired or invalid OTP.");
     count += 1;
     const oldPassword = account.password;
     const newPassword = `Qa!${randomBytes(24).toString("base64url")}9Zz`;

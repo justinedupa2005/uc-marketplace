@@ -14,6 +14,7 @@ registerHooks({
       "@/lib/supabase/server": `export async function createClient() { return globalThis[Symbol.for("uc-marketplace.recovery-grant.fixture")].supabase; }`,
     };
     if (specifier in mocks) return { url: mockUrl(mocks[specifier]), shortCircuit: true };
+    if (specifier === "next/navigation") return { url: mockUrl("export function redirect(path) { throw new Error(`redirect:${path}`); }"), shortCircuit: true };
     if (specifier === "next/server") return nextResolve("next/server.js", context);
     if (specifier.startsWith("@/")) return nextResolve(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
     return nextResolve(specifier, context);
@@ -23,6 +24,7 @@ registerHooks({
 const grants = await import("../src/lib/auth/recovery-grant.ts");
 const guards = await import("../src/lib/auth/server.ts");
 const { GET, HEAD: recoveryHead } = await import("../src/app/auth/recovery/route.ts");
+const { verifyRecoveryCode } = await import("../src/app/(public)/forgot-password/enter-code/actions.ts");
 const { GET: confirmEmail, HEAD: confirmationHead } = await import("../src/app/auth/confirm/route.ts");
 const userId = "11111111-1111-4111-8111-111111111111";
 const sessionId = "22222222-2222-4222-8222-222222222222";
@@ -193,6 +195,54 @@ test("actual direct recovery route signs a grant only after typed OTP verificati
     assert.equal(cookie.httpOnly, true);
     assert.equal(cookie.sameSite, "lax");
     assert.equal(cookie.maxAge, 900);
+  });
+});
+
+function codeForm(values = {}) {
+  const form = new FormData();
+  for (const [name, value] of Object.entries({ email: " Student@Example.test ", code: "12345678", ...values })) form.set(name, value);
+  return form;
+}
+const enterCode = (values) => verifyRecoveryCode({ message: null }, codeForm(values));
+
+test("an emailed recovery code opens the reset page only for its own verified session", async () => {
+  await withSecret(secret, async () => {
+    const fixture = installFixture();
+    await assert.rejects(enterCode(), /^Error: redirect:\/reset-password$/);
+    assert.deepEqual(fixture.calls[0], ["verifyOtp", { email: "student@example.test", token: "12345678", type: "recovery" }]);
+    assert.equal(grants.verifyRecoveryGrant(fixture.values.get(guards.RECOVERY_COOKIE_NAME), userId, sessionId, { secret }), true);
+    for (const patch of [{ liveUserId: otherId }, { claimPatch: { sub: otherId } }, { method: "password" }]) {
+      const mismatched = installFixture(patch);
+      await assert.rejects(enterCode(), /redirect:\/reset-password\?error=invalid$/);
+      assert.equal(mismatched.calls.some(([name]) => name === "set"), false);
+      assert.equal(mismatched.calls.some(([name]) => name === "signOut"), true);
+    }
+  });
+});
+
+test("refused recovery codes give one answer, no grant, and never use a code without the secret", async () => {
+  await withSecret(secret, async () => {
+    for (const patch of [{ exchangeError: { code: "otp_expired", status: 403 } }, { exchangeError: { code: "user_not_found", status: 404 } }, { emptySession: true }]) {
+      const fixture = installFixture(patch);
+      assert.match((await enterCode()).message, /invalid or expired/);
+      assert.equal(fixture.calls.some(([name]) => name === "set"), false);
+    }
+    installFixture({ exchangeError: { code: "over_request_rate_limit", status: 429 } });
+    assert.match((await enterCode()).message, /Too many attempts/);
+    for (const patch of [{ exchangeError: { status: 500 } }, { exchangeThrows: true }]) {
+      installFixture(patch);
+      assert.match((await enterCode()).message, /Unable to reach/);
+    }
+    for (const values of [{ code: "1234567" }, { code: "1234567a" }, { email: "not-an-email" }]) {
+      const fixture = installFixture();
+      assert.match((await enterCode(values)).message, /Enter/);
+      assert.deepEqual(fixture.calls, []);
+    }
+  });
+  await withSecret(undefined, async () => {
+    const fixture = installFixture();
+    assert.match((await enterCode()).message, /Unable to reach/);
+    assert.deepEqual(fixture.calls, []);
   });
 });
 

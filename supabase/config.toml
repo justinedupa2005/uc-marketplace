@@ -230,6 +230,7 @@ max_frequency = "60s"
 # Number of characters used in the email OTP.
 otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
+# Short so local QA can wait for a code to expire. Hosted projects use 900.
 otp_expiry = 60
 
 [auth.email.template.confirmation]
