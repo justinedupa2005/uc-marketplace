@@ -26,8 +26,7 @@ export default async function RegisterPage() {
         <p className="mt-2 text-sm leading-6 text-[#444653]">Join the UC Main student marketplace.</p>
 
         <p className="mt-3 text-sm leading-6">
-          Use test data only. Read the <Link className="text-[#0038a8] underline" href="/policies#privacy">privacy policy</Link> and{" "}
-          <Link className="text-[#0038a8] underline" href="/policies#terms">terms and conditions</Link> before registering.
+          Use test data only while the site is being tested.
         </p>
         <RegisterForm />
 

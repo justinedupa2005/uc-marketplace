@@ -1,0 +1,6 @@
+{
+  "productionEnabled": false,
+  "waitDays": 14,
+  "deadlineDays": 30,
+  "maxPerRun": 50
+}

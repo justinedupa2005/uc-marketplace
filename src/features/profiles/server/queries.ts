@@ -39,6 +39,17 @@ export async function getOwnProfile(nextPath = "/profile"): Promise<OwnProfileRe
   };
 }
 
+export async function getAccountDeletionRequest() {
+  const { supabase, profile: authorization } = await requireAuthenticatedProfile("/profile/delete-account");
+  const { data, error } = await supabase.rpc("get_account_deletion_request");
+  if (error) console.warn("Unable to load the account deletion request", { code: error.code });
+  return {
+    authorization,
+    error: Boolean(error),
+    requestedOn: data ? new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "Asia/Manila" }).format(new Date(data)) : null,
+  };
+}
+
 function emptyPublicProfile(page: number, error = false): PublicProfileResult {
   return { profile: null, listings: [], totalCount: 0, page, pageCount: 1, error };
 }

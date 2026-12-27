@@ -859,6 +859,10 @@ export type Database = {
         Args: { p_reservation_id: string }
         Returns: string
       }
+      account_deletion_summary: {
+        Args: { p_deadline_days: number; p_wait_days: number }
+        Returns: Json
+      }
       admin_moderate_listing: {
         Args: { p_listing_id: string; p_reason?: string }
         Returns: undefined
@@ -884,6 +888,7 @@ export type Database = {
         Args: { p_account_status: string; p_user_id: string }
         Returns: undefined
       }
+      cancel_account_deletion: { Args: never; Returns: boolean }
       cancel_listing_reservation: {
         Args: { p_reservation_id: string }
         Returns: string
@@ -902,11 +907,17 @@ export type Database = {
         Returns: boolean
       }
       complete_sale: { Args: { p_reservation_id: string }; Returns: string }
+      confirm_account_deletion: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       confirm_school_id_deletion: {
         Args: { p_document_path: string }
         Returns: boolean
       }
       discard_listing_draft: { Args: { p_listing_id: string }; Returns: string }
+      erase_account: { Args: { p_user_id: string }; Returns: boolean }
+      get_account_deletion_request: { Args: never; Returns: string }
       get_admin_report_note: {
         Args: { p_kind: string; p_report_id: string }
         Returns: string
@@ -985,6 +996,20 @@ export type Database = {
           viewer_role: string
         }[]
       }
+      list_account_files: {
+        Args: { p_user_id: string }
+        Returns: {
+          bucket_id: string
+          name: string
+        }[]
+      }
+      list_due_account_deletions: {
+        Args: { p_limit?: number; p_wait_days: number }
+        Returns: {
+          blocker: string
+          user_id: string
+        }[]
+      }
       list_due_school_ids: {
         Args: {
           p_abandoned_hours: number
@@ -1022,6 +1047,7 @@ export type Database = {
         Args: { p_details?: string; p_reason: string; p_subject_id: string }
         Returns: string
       }
+      request_account_deletion: { Args: never; Returns: string }
       request_listing_reservation: {
         Args: { p_listing_id: string }
         Returns: string
@@ -1074,6 +1100,10 @@ export type Database = {
           p_verification_id: string
         }
         Returns: undefined
+      }
+      start_account_deletion: {
+        Args: { p_user_id: string; p_wait_days: number }
+        Returns: boolean
       }
       start_listing_conversation: {
         Args: { p_listing_id: string }

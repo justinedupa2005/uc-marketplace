@@ -22,6 +22,9 @@ export const passwordSchema = z
   .refine((value) => [...value].some((character) => PASSWORD_SYMBOLS.includes(character)),
     "Add a symbol to your password, such as ! or ?.");
 
+/** Change this date whenever the terms or privacy policy change in substance. */
+export const POLICY_VERSION = "2026-12-27";
+
 export const registrationSchema = z
   .object({
     fullName: z
@@ -59,6 +62,8 @@ export const registrationSchema = z
     confirmPassword: z
       .string({ error: "Confirm your password." })
       .max(PASSWORD_MAX_LENGTH, "Password confirmation is too long."),
+    acceptTerms: z.literal("on", { error: "Agree to the terms and privacy policy to register." }),
+    confirmAge: z.literal("on", { error: "Confirm your age or your parent or guardian's permission." }),
   })
   .refine(({ password, confirmPassword }) => password === confirmPassword, {
     message: "Passwords do not match.",

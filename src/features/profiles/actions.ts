@@ -213,3 +213,38 @@ export async function requestPasswordReauthentication(): Promise<ProfileActionSt
     return failure("Unable to send a verification code. Please try again.");
   }
 }
+
+export async function requestAccountDeletion(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
+  try {
+    const { supabase } = await requireActiveProfile("/profile/delete-account");
+    if (formData.get("confirmDeletion") !== "on") return failure("Tick the box to confirm that you want to delete your account.");
+    const { error } = await supabase.rpc("request_account_deletion");
+    if (error) {
+      if (error.code === "P0001") return failure("You have an open reservation. Finish or cancel it first, then ask again.");
+      console.warn("Account deletion request failed", { code: error.code });
+      return failure("We couldn't record your request. Please try again.");
+    }
+    revalidatePath("/profile/delete-account");
+    return { status: "success", message: "Your request was recorded." };
+  } catch (error) {
+    unstable_rethrow(error);
+    return failure("We couldn't record your request. Please try again.");
+  }
+}
+
+export async function cancelAccountDeletion(): Promise<ProfileActionState> {
+  try {
+    const { supabase } = await requireActiveProfile("/profile/delete-account");
+    const { data: cancelled, error } = await supabase.rpc("cancel_account_deletion");
+    if (error) {
+      console.warn("Account deletion cancellation failed", { code: error.code });
+      return failure("We couldn't cancel the request. Please try again.");
+    }
+    if (!cancelled) return failure("The deletion has already started and can no longer be cancelled.");
+    revalidatePath("/profile/delete-account");
+    return { status: "success", message: "Your account will not be deleted." };
+  } catch (error) {
+    unstable_rethrow(error);
+    return failure("We couldn't cancel the request. Please try again.");
+  }
+}

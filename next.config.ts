@@ -8,38 +8,42 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseSource = supabaseUrl ? new URL(supabaseUrl) : null;
 const localSupabase = Boolean(supabaseSource && ["localhost", "127.0.0.1", "[::1]"].includes(supabaseSource.hostname));
 
-const authSecurityHeaders = [
-  {
-    key: "Cache-Control",
-    value: "private, no-store, max-age=0",
-  },
-  {
-    key: "Content-Security-Policy",
-    value: "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
-  },
-  {
-    key: "Referrer-Policy",
-    value: "no-referrer",
-  },
-  {
-    key: "X-Content-Type-Options",
-    value: "nosniff",
-  },
-  {
-    key: "X-Frame-Options",
-    value: "DENY",
-  },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
-  },
-  {
-    key: "X-Robots-Tag",
-    value: "noindex, nofollow, noarchive",
-  },
+// Next.js needs inline scripts and styles without a per-request nonce, which
+// would make every page dynamic. The policy still stops foreign scripts,
+// frames, form targets, and data being sent to other hosts.
+const supabaseHosts = supabaseSource ? `${supabaseSource.origin} ${supabaseSource.origin.replace(/^http/, "ws")}` : "";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' blob: data: ${supabaseSource?.origin ?? ""}`.trim(),
+  "font-src 'self'",
+  `connect-src 'self' ${supabaseHosts}`.trim(),
+  "frame-src https://challenges.cloudflare.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+];
+
+// Later matches win, so account pages keep their stricter referrer rule.
+const accountPageHeaders = [
+  { key: "Cache-Control", value: "private, no-store, max-age=0" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       // Large private images go directly to Storage. Only the existing 2 MiB
@@ -93,8 +97,9 @@ const nextConfig: NextConfig = {
       "/admin/:path*",
       "/auth/confirm",
       "/auth/recovery",
-    ].map((source) => ({ source, headers: authSecurityHeaders }));
+    ].map((source) => ({ source, headers: accountPageHeaders }));
     return [
+      { source: "/:path*", headers: securityHeaders },
       ...(deployment.noIndex ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }] : []),
       ...protectedRoutes,
     ];

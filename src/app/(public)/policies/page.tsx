@@ -1,46 +1,69 @@
 import Link from "next/link";
 
+import accountDeletion from "../../../../config/account-deletion.json";
+import { POLICY_VERSION } from "@/lib/auth/validation";
 import { schoolIdRetentionNotice } from "@/features/verification/retention-notice";
 
 export const metadata = { title: "Privacy and marketplace terms | UC Marketplace" };
 
 export default function PoliciesPage() {
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-7 text-[#121c2a] [overflow-wrap:anywhere] [&_a]:text-[#0038a8] [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-5 [&_h3]:font-semibold">
+    <main className="mx-auto w-full max-w-3xl space-y-8 px-5 py-10 leading-7 text-[#121c2a] [overflow-wrap:anywhere] [&_a]:text-[#0038a8] [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-5 [&_h3]:font-semibold">
       <Link href="/">UC Marketplace home</Link>
       <h1 className="text-3xl font-bold">Privacy and marketplace terms</h1>
       <p className="rounded-lg bg-amber-50 p-4">
         Pre-launch draft. Use test data only. Do not upload a real school ID or arrange real sales during testing.
       </p>
+      <p>Last updated: <time dateTime={POLICY_VERSION}>{new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" }).format(new Date(POLICY_VERSION))}</time></p>
       <nav aria-label="On this page" className="flex flex-wrap gap-5">
         <a href="#privacy">Privacy policy</a>
+        <a href="#cookies">Cookie policy</a>
         <a href="#terms">Terms and conditions</a>
+        <a href="#refunds">Refund policy</a>
         <a href="#contact">Contact and requests</a>
       </nav>
       <section aria-labelledby="privacy">
         <h2 id="privacy">Privacy policy</h2>
         <h3>Accounts and verification</h3>
-        <p>We use your name, email, student number, course and year level to manage your account and check student eligibility. Supabase handles sign-in and session cookies. Verification requires your consent to store a school ID image. If you decline, you cannot use features that require verification.</p>
+        <p>We use your name, email, student number, course and year level to manage your account and check student eligibility. Supabase handles sign-in. Verification requires your consent to store a school ID image. If you decline, you cannot use features that require verification.</p>
         <h3>Who sees your information</h3>
         <p>Supabase stores account records and uploaded files. Your ID stays in private storage for you and authorized reviewers. It does not appear on listings. Other members can see your marketplace profile and listings. Anyone with a public avatar link can view that image. Never post an ID, password or private contact details in photos or descriptions.</p>
         <p className="mt-3">We store messages, favorites, reservations and meetup details to run the marketplace. Conversation participants can read their messages. Moderators review reports, evidence and account activity to handle abuse. Vercel hosts the app. Brevo delivers account emails, so it receives your email address. When the security check is shown on sign-in and account forms, Cloudflare receives your IP address and browser details to tell people from bots. Service logs help diagnose failures and protect accounts.</p>
-        <h3>Storage and deletion</h3>
+        <h3 id="deletion">Storage and deletion</h3>
         <p>{schoolIdRetentionNotice().policy}</p>
-        <p className="mt-3">Removing a listing hides it from browsing and can leave a history record. Contact us to request access, correction, deletion or withdrawal of consent. We will check your identity, explain any records we need to retain and tell you how the request affects your access.</p>
+        <p className="mt-3">Removing a listing hides it from browsing and can leave a history record. You can ask us to delete your account from your profile page, under Delete Account. You can cancel for {accountDeletion.waitDays} days, and we finish within {accountDeletion.deadlineDays} days of your request. We delete your name, email, password, student number, course, year level, photos, school ID image, review record, favorites and notifications, and take down your listings. Messages you sent, past reservations and reports stay without your name, because other students and moderators rely on them. If a reservation or a report about you is still open, or a specific appeal or investigation needs your records, we deal with that first.</p>
+        <p className="mt-3">Contact us to request access, correction, or withdrawal of consent, or if you cannot sign in to delete your account. We will check your identity, explain any records we need to retain and tell you how the request affects your access.</p>
+      </section>
+      <section aria-labelledby="cookies">
+        <h2 id="cookies">Cookie policy</h2>
+        <p>We only use cookies that the site needs to work. We do not use advertising, analytics or tracking cookies, so there is nothing to turn on or off. If you block these cookies, you cannot sign in.</p>
+        <ul className="mt-3 list-disc space-y-2 pl-6">
+          <li>Sign-in cookies, whose names start with &quot;sb-&quot;, keep you signed in until you log out or your session ends.</li>
+          <li>A registration cookie remembers your email address for up to one hour while you enter your confirmation code.</li>
+          <li>A password reset cookie lets you choose a new password for a short time after you enter a reset code.</li>
+          <li>Your browser also remembers that you closed the cookie notice. We do not receive this.</li>
+        </ul>
+        <p className="mt-3">Cloudflare runs the security check on sign-in and account forms and may store what it needs for that check in your browser.</p>
       </section>
       <section aria-labelledby="terms">
         <h2 id="terms">Terms and conditions</h2>
         <h3>Participation</h3>
-        <p>UC Marketplace is intended for UC Main students. Use your own account, keep sign-in codes private and provide accurate information. List only items you own or have permission to sell. Describe defects, prices and availability honestly. Respect reservations and tell the other person promptly if plans change.</p>
+        <p>UC Marketplace is intended for UC Main students. You must be 18 or older, or have permission from your parent or guardian. Use your own account, keep sign-in codes private and provide accurate information. List only items you own or have permission to sell. Describe defects, prices and availability honestly. Respect reservations and tell the other person promptly if plans change.</p>
         <h3>Prohibited items and conduct</h3>
         <p>Do not offer stolen or counterfeit goods, weapons, drugs, alcohol, tobacco, vapes, restricted products, personal data, credentials or academic cheating services. No scams, impersonation, harassment, spam, misleading listings, false reports or attempts to evade restrictions.</p>
         <h3>Transactions and disputes</h3>
-        <p>Students are responsible for inspecting items and agreeing on prices and exchanges. UC Marketplace does not hold payments, guarantee items or issue refunds. Meet in a safe public place. Never send a deposit to an unknown seller. Paid placement is unavailable.</p>
+        <p>Students are responsible for inspecting items and agreeing on prices and exchanges. UC Marketplace does not hold payments or guarantee items. Meet in a safe public place. Never send a deposit to an unknown seller. Paid placement is unavailable.</p>
         <p className="mt-3">Report a listing or student through the app. Include the listing reference and relevant facts. Administrators may remove listings or suspend accounts. If you disagree with a decision, contact us with the reference and your reason for requesting a review.</p>
+      </section>
+      <section aria-labelledby="refunds">
+        <h2 id="refunds">Refund policy</h2>
+        <p>UC Marketplace is free. We charge no fees and never receive the money for an item, so we have nothing to refund. The sale is between you and the other student. Check the item before you pay. If something is wrong, message the seller first and agree on a return or refund together. If the listing was misleading or you think it was a scam, report it in the app. Nothing here limits rights you have under the law.</p>
       </section>
       <section aria-labelledby="contact">
         <h2 id="contact">Contact and requests</h2>
-        <p>Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address. Do not attach ID images, passwords or sign-in codes.</p>
+        <p>UC Marketplace is run by Justine as an independent project. It is not an official University of Cebu service.</p>
+        <p className="mt-3">Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address. Do not attach ID images, passwords or sign-in codes.</p>
+        <p className="mt-3">We only email you about your account, such as confirmation and password reset codes. We send no newsletters or advertising. The picture on our home page was made with an AI tool.</p>
       </section>
       <Link className="inline-block" href="/register">Back to registration</Link>
     </main>

@@ -840,3 +840,24 @@ test("marketplace filters remain visible on desktop and keyboard-disclosable on 
     await closeQaSessions([session]);
   }
 });
+
+test("a student can ask for account deletion, keep using the account, and cancel", async ({ browser }) => {
+  const session = await openQaSession(browser, "PENDING");
+  try {
+    const { page } = session;
+    await page.goto("/profile");
+    await page.getByRole("link", { name: "Delete Account" }).click();
+    await expect(page.getByRole("main").getByRole("heading", { name: "Delete Account" })).toBeVisible();
+    await page.getByLabel(/^I want UC Marketplace to delete my account/).check();
+    await page.getByRole("button", { name: "Delete my account" }).click();
+    await expect(page.getByText(/^You asked us to delete this account on/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/^You asked us to delete this account on/)).toBeVisible();
+    await page.getByRole("button", { name: "Keep my account" }).click();
+    await expect(page.getByText("Your account will not be deleted.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  } finally {
+    await closeQaSessions([session]);
+  }
+});

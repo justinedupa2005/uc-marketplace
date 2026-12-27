@@ -7,7 +7,7 @@ const read = async (name) => JSON.parse(await readFile(new URL(`../../config/${n
 export const registry = await read("environments.json");
 export const retention = await read("school-id-retention.json");
 const bucket = "student-verifications";
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const usage = `Usage: node scripts/privacy/school-ids.mjs <command>
   plan                         counts only, changes nothing (default)
   purge [--verification=<id>]  delete due images; --days=0 is allowed on staging with --verification
@@ -19,7 +19,7 @@ and PRIVACY_CONFIRM=<project ref>:<command> for everything except plan.`;
 
 /** Static messages only. Service errors can contain paths, so never print them. */
 export class SafeError extends Error {}
-const ensure = (condition, message) => { if (!condition) throw new SafeError(message); };
+export const ensure = (condition, message) => { if (!condition) throw new SafeError(message); };
 
 export function validatePolicy(policy) {
   const range = (name, low, high) => ensure(Number.isInteger(policy[name]) && policy[name] >= low && policy[name] <= high,
@@ -50,19 +50,25 @@ export function parseArguments(args) {
   return result;
 }
 
-export function validateTarget(env, request, policy) {
-  validatePolicy(policy);
+/** Shared by the operator-only privacy jobs. Everything except plan needs PRIVACY_CONFIRM. */
+export function validateOperator(env, command, productionReady, notReadyMessage) {
   const mode = env.PRIVACY_ENV;
   ensure(mode === "staging" || mode === "production", "Set PRIVACY_ENV to staging or production.");
   const ref = registry[mode].supabaseProjectRef;
   ensure(env.PRIVACY_PROJECT_REF === ref, "PRIVACY_PROJECT_REF must match the registered project.");
-  if (mode === "production") ensure(policy.approved && policy.productionEnabled, "Production school ID retention is not approved and enabled.");
-  if (request.days === 0) ensure(mode === "staging" && request.verificationId, "--days=0 needs staging and one --verification.");
-  if (request.command !== "plan") ensure(env.PRIVACY_CONFIRM === `${ref}:${request.command}`, "Explicit PRIVACY_CONFIRM is required.");
+  if (mode === "production") ensure(productionReady, notReadyMessage);
+  if (command !== "plan") ensure(env.PRIVACY_CONFIRM === `${ref}:${command}`, "Explicit PRIVACY_CONFIRM is required.");
   let claims;
   try { claims = JSON.parse(Buffer.from(env.PRIVACY_SERVICE_ROLE_KEY.split(".")[1], "base64url").toString()); } catch { claims = {}; }
   ensure(claims.ref === ref && claims.role === "service_role", "Use the operator-only service key of the same project.");
   return { mode, ref, url: `https://${ref}.supabase.co` };
+}
+
+export function validateTarget(env, request, policy) {
+  validatePolicy(policy);
+  const target = validateOperator(env, request.command, policy.approved && policy.productionEnabled, "Production school ID retention is not approved and enabled.");
+  if (request.days === 0) ensure(target.mode === "staging" && request.verificationId, "--days=0 needs staging and one --verification.");
+  return target;
 }
 
 export async function run(client, request, policy) {

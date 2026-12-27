@@ -138,9 +138,13 @@ Apply migrations in filename order:
    - Lets a student register again when their ID is held only by a sign-up whose
      email stayed unconfirmed for an hour. Confirmed, reviewed, restricted and
      administrator accounts never lose their ID.
+26. `20261227000000_add_account_deletion.sql`
+   - Lets students ask for account deletion and cancel, and adds the
+     operator-only functions used by `scripts/privacy/accounts.mjs`. Deletes
+     and schedules nothing itself. See [account deletion](../docs/account-deletion.md).
 
 The numbered list includes optional staged Realtime; the normal migration
-directory currently contains 24 files. Use actual versions, not list numbers,
+directory currently contains 25 files. Use actual versions, not list numbers,
 when reconciling migration history.
 
 ## Applying these migrations to another project

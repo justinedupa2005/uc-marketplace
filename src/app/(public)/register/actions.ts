@@ -7,7 +7,7 @@ import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { rememberPendingConfirmation } from "@/lib/auth/pending-confirmation";
-import { registrationSchema } from "@/lib/auth/validation";
+import { POLICY_VERSION, registrationSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
 import { reportOperationalEvent } from "@/lib/observability/events";
 
@@ -57,6 +57,8 @@ export async function register(
     email: formData.get("email"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
+    acceptTerms: formData.get("acceptTerms"),
+    confirmAge: formData.get("confirmAge"),
   });
 
   if (!result.success) {
@@ -91,6 +93,8 @@ export async function register(
           student_id_number: studentIdNumber,
           course,
           year_level: yearLevel,
+          // Which wording was accepted. Auth stores the sign-up time itself.
+          policy_version: POLICY_VERSION,
         },
         ...(!codeMode && {
           emailRedirectTo: `${getAppUrl()}/auth/confirm`,
