@@ -12,6 +12,7 @@ test("students can review policies before submitting any data", async ({ page })
   await page.getByRole("link", { name: "Terms and conditions" }).click();
   await expect(page).toHaveURL(/\/policies#terms$/);
   await expect(page.getByRole("heading", { name: "Transactions and disputes" })).toBeVisible();
+  await expect(page.getByText("It is not an official University of Cebu service.")).toBeVisible();
   await expect(page.getByRole("link", { name: "ucmarketplace.security@gmail.com" })).toHaveAttribute("href", "mailto:ucmarketplace.security@gmail.com");
   await page.setViewportSize({ width: 320, height: 600 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });

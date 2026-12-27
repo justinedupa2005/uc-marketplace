@@ -61,7 +61,8 @@ export default function PoliciesPage() {
       </section>
       <section aria-labelledby="contact">
         <h2 id="contact">Contact and requests</h2>
-        <p>Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address. Do not attach ID images, passwords or sign-in codes.</p>
+        <p>UC Marketplace is run by Justine as an independent project. It is not an official University of Cebu service.</p>
+        <p className="mt-3">Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address. Do not attach ID images, passwords or sign-in codes.</p>
         <p className="mt-3">We only email you about your account, such as confirmation and password reset codes. We send no newsletters or advertising. The picture on our home page was made with an AI tool.</p>
       </section>
       <Link className="inline-block" href="/register">Back to registration</Link>
