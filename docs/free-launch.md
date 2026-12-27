@@ -54,7 +54,8 @@ publicly. **Can wait** means soon after.
    ID notice promises this, and that vault's scripts are not in this repository.
 10. **Needed.** After 7, 8 and 9, make one small wording change: remove "Pre-launch
     draft" and "Do not upload a real ID during testing", and set both flags in
-    `config/school-id-retention.json` to `true` with their test. Until then the
+    `config/school-id-retention.json` and `productionEnabled` in
+    `config/account-deletion.json` to `true` with their tests. Until then the
     site tells students not to use it. This patch leaves that wording in place.
 
 ## D. Go live
@@ -73,7 +74,8 @@ publicly. **Can wait** means soon after.
 ## E. After launch
 
 15. **Needed within the first week.** Run `npm.cmd run privacy:school-ids -- plan`,
-    then `purge`, at least weekly. Nothing deletes ID images unless this runs.
+    then `purge`, at least weekly. Do the same with `privacy:accounts` for
+    [account deletion](account-deletion.md). Nothing is deleted unless these run.
 16. **Can wait.** Keep a second backup copy away from the laptop.
 17. **Can wait.** Finish the phone and screen-reader checks.
 18. **Can wait.** Buy a domain, the first thing worth paying for. It helps emails

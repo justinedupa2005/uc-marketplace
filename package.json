@@ -30,6 +30,7 @@
     "ops:drill:b2": "node scripts/operations/backblaze-drill.mjs",
     "ops:install-restic": "node scripts/operations/install-restic.mjs",
     "privacy:school-ids": "node scripts/privacy/school-ids.mjs",
+    "privacy:accounts": "node scripts/privacy/accounts.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",

@@ -40,7 +40,7 @@ function form(values) {
   return data;
 }
 const registration = { fullName: "Synthetic Student", studentIdNumber: "TEST-1234", course: "BSIT", yearLevel: "1",
-  email: "student@example.test", password, confirmPassword: password };
+  email: "student@example.test", password, confirmPassword: password, acceptTerms: "on", confirmAge: "on" };
 async function withEnvironment(values, run) {
   const previous = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
   const { warn, error } = console;

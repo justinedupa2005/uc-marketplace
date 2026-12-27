@@ -212,6 +212,37 @@ export function RegisterForm() {
         </div>
       </div>
 
+      <fieldset className="space-y-3">
+        <legend className="sr-only">Agreements</legend>
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
+          <input
+            type="checkbox"
+            name="acceptTerms"
+            required
+            disabled={pending}
+            aria-describedby={state.message ? "registration-error" : undefined}
+            className="mt-1 size-4 shrink-0 accent-[#0038a8]"
+          />
+          <span>
+            I agree to the <a href="/policies#terms" className="text-[#0038a8] underline" target="_blank">terms</a> and have read the{" "}
+            <a href="/policies#privacy" className="text-[#0038a8] underline" target="_blank">privacy policy</a>.
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
+          <input
+            type="checkbox"
+            name="confirmAge"
+            required
+            disabled={pending}
+            aria-describedby={state.message ? "registration-error" : undefined}
+            className="mt-1 size-4 shrink-0 accent-[#0038a8]"
+          />
+          <span>
+            I am 18 or older, or my parent or guardian allows me to use UC Marketplace.
+          </span>
+        </label>
+      </fieldset>
+
       {state.message && (
         <div id="registration-error">
           <FormNotification variant="error">{state.message}</FormNotification>

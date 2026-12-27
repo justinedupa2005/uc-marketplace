@@ -58,6 +58,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       { label: "Messages", icon: "nav-messages.svg", href: "/messages" },
     ] : []),
     { label: "Notifications", icon: "notifications.svg", href: "/notifications" },
+    ...(isStudent ? [{ label: "Delete Account", icon: "account.svg", href: "/profile/delete-account" }] : []),
   ];
 
   return (

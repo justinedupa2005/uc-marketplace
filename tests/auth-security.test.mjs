@@ -183,14 +183,14 @@ test("authenticated login/register visitors are sent to their authorized landing
 });
 
 test("registration strips privilege metadata and normalizes only allowed student identity values", () => {
-  const values = { fullName: "  QA Student  ", studentIdNumber: "qa-1234", course: "BSIT", yearLevel: "3", email: "  QA@EXAMPLE.INVALID  ", password: "Qa-secure-password-2026!", confirmPassword: "Qa-secure-password-2026!", role: "admin", verification_status: "verified", account_status: "active" };
+  const values = { fullName: "  QA Student  ", studentIdNumber: "qa-1234", course: "BSIT", yearLevel: "3", email: "  QA@EXAMPLE.INVALID  ", password: "Qa-secure-password-2026!", confirmPassword: "Qa-secure-password-2026!", acceptTerms: "on", confirmAge: "on", role: "admin", verification_status: "verified", account_status: "active" };
   const parsed = registrationSchema.parse(values);
   assert.equal(parsed.fullName, "QA Student");
   assert.equal(parsed.studentIdNumber, "QA-1234");
   assert.equal(parsed.email, "qa@example.invalid");
   assert.equal(parsed.yearLevel, 3);
   for (const protectedField of ["role", "verification_status", "account_status"]) assert.equal(Object.hasOwn(parsed, protectedField), false);
-  for (const patch of [{ studentIdNumber: "QA--1234" }, { studentIdNumber: "-QA1234" }, { studentIdNumber: "QA1234-" }, { course: "ADMIN" }, { yearLevel: 0 }, { yearLevel: 6 }, { yearLevel: 1.5 }, { email: "invalid" }, { fullName: " " }]) assert.equal(registrationSchema.safeParse({ ...values, ...patch }).success, false);
+  for (const patch of [{ studentIdNumber: "QA--1234" }, { studentIdNumber: "-QA1234" }, { studentIdNumber: "QA1234-" }, { course: "ADMIN" }, { yearLevel: 0 }, { yearLevel: 6 }, { yearLevel: 1.5 }, { email: "invalid" }, { fullName: " " }, { acceptTerms: null }, { confirmAge: undefined }]) assert.equal(registrationSchema.safeParse({ ...values, ...patch }).success, false);
 });
 
 test("registration and recovery passwords enforce identical strength and confirmation contracts", () => {

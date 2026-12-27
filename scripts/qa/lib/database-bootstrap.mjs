@@ -25,6 +25,7 @@ export const DATABASE_BOOTSTRAP = `
     email_confirmed_at timestamptz,
     raw_app_meta_data jsonb default '{}',
     raw_user_meta_data jsonb default '{}',
+    deleted_at timestamptz,
     created_at timestamptz default now(),
     updated_at timestamptz default now()
   );

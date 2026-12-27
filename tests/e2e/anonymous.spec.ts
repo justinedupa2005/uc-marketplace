@@ -3,8 +3,11 @@ import { contentAlerts, tabToModalControl } from "./qa-helpers";
 
 test("students can review policies before submitting any data", async ({ page }) => {
   await page.goto("/register");
-  await page.getByRole("link", { name: "privacy policy" }).click();
-  await expect(page).toHaveURL(/\/policies#privacy$/);
+  // The policy opens in a new tab, so a half-filled form is never lost.
+  const [policy] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "privacy policy" }).click()]);
+  await expect(policy).toHaveURL(/\/policies#privacy$/);
+  await policy.close();
+  await page.goto("/policies#privacy");
   await expect(page.getByRole("heading", { name: "Storage and deletion" })).toBeVisible();
   await page.getByRole("link", { name: "Terms and conditions" }).click();
   await expect(page).toHaveURL(/\/policies#terms$/);
@@ -52,7 +55,7 @@ const fixtureId = "00000000-0000-4000-8000-000000000015";
 const protectedRoutes = [
   "/marketplace", "/sell", "/favorites", "/my-listings", "/messages",
   `/messages/${fixtureId}`, "/reservations", `/reservations/${fixtureId}`,
-  "/profile", "/profile/edit", "/profile/change-password", "/notifications",
+  "/profile", "/profile/edit", "/profile/change-password", "/profile/delete-account", "/notifications",
   "/verification", `/users/${fixtureId}`, `/listing/${fixtureId}`,
   `/listing/${fixtureId}/edit`, "/admin", "/admin/users", `/admin/users/${fixtureId}`,
   "/admin/listings", `/admin/listings/${fixtureId}`, "/admin/reports",
@@ -195,12 +198,49 @@ test("a refused registration keeps what the student typed", async ({ page }) => 
   // Long enough for the browser, but refused by the server before Auth is called.
   await page.getByLabel("Password", { exact: true }).fill("NoSymbolHere12");
   await page.getByLabel("Confirm password", { exact: true }).fill("NoSymbolHere12");
+  await page.getByLabel(/^I agree to the terms/).check();
+  await page.getByLabel(/^I am 18 or older/).check();
   await page.getByRole("button", { name: "Register", exact: true }).click();
   await expect(page.getByText("Add a symbol to your password")).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveValue("Synthetic Student");
   await expect(page.getByLabel("Student ID number")).toHaveValue("TEST-1234");
   await expect(course).toHaveValue(chosen);
   await expect(page.getByLabel("Email address")).toHaveValue("student@example.test");
+  await expect(page.getByLabel(/^I agree to the terms/)).toBeChecked();
+});
+
+test("registration needs agreement to the terms and an age confirmation", async ({ page }) => {
+  await page.goto("/register");
+  for (const name of [/^I agree to the terms/, /^I am 18 or older/]) {
+    const box = page.getByLabel(name);
+    await expect(box).not.toBeChecked();
+    await expect(box).toHaveAttribute("required", "");
+  }
+});
+
+test("the cookie notice stays closed after a visitor closes it", async ({ page }) => {
+  await page.goto("/");
+  const notice = page.getByRole("region", { name: "Cookie notice" });
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Got it" }).click();
+  await expect(notice).toHaveCount(0);
+  await page.goto("/policies#cookies");
+  await expect(page.getByRole("heading", { name: "Cookie policy" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
+
+test("every page sends the security headers and hides the framework name", async ({ request }) => {
+  for (const route of ["/", "/policies", "/login", "/profile", "/robots.txt"]) {
+    const headers = (await request.get(route, { maxRedirects: 0 })).headers();
+    expect(headers["content-security-policy"], route).toContain("frame-ancestors 'none'");
+    expect(headers["content-security-policy"], route).toContain("default-src 'self'");
+    expect(headers["x-content-type-options"], route).toBe("nosniff");
+    expect(headers["x-frame-options"], route).toBe("DENY");
+    expect(headers["strict-transport-security"], route).toContain("max-age=");
+    expect(headers["access-control-allow-origin"], route).toBeUndefined();
+    expect(headers["x-powered-by"], route).toBeUndefined();
+  }
+  expect((await request.get("/login")).headers()["referrer-policy"]).toBe("no-referrer");
 });
 
 test("login controls support keyboard and password visibility without submitting", async ({ page }) => {

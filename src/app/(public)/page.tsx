@@ -19,12 +19,12 @@ export default function LandingPage() {
         <div className="flex flex-1 flex-col justify-center gap-9 py-7 md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(420px,1.1fr)] md:items-center md:gap-12 md:py-10 lg:gap-20">
           <section className="mx-auto flex w-full max-w-xl flex-col items-center text-center md:mx-0 md:items-start md:text-left">
             <h1 className="max-w-[320px] text-[32px] font-bold leading-[1.08] tracking-[-0.035em] sm:max-w-md sm:text-5xl lg:max-w-xl lg:text-6xl">
-              Your secure campus marketplace for UC Main students.
+              Your campus marketplace for UC Main students.
             </h1>
 
             <p className="mt-5 max-w-[340px] text-sm leading-6 text-[#444653] sm:max-w-lg sm:text-base sm:leading-7">
-              Buy and sell textbooks, electronics, and dorm essentials with your peers. All
-              transactions and deliveries are handled face-to-face on campus for maximum security.
+              Buy and sell textbooks, electronics, and dorm essentials with your peers. Reserve an
+              item in the app, then meet on campus to check it and hand it over in person.
             </p>
 
             <div className="mt-7 grid w-full max-w-sm gap-3 sm:grid-cols-2 md:max-w-md">
@@ -44,12 +44,12 @@ export default function LandingPage() {
           </section>
 
           <section
-            aria-label="Safe campus marketplace handoff"
+            aria-label="Meeting on campus"
             className="relative mx-auto aspect-[4/3] w-full max-w-2xl overflow-hidden rounded-xl bg-[#d9e3f7] shadow-[0_12px_35px_rgba(0,37,118,0.12)] md:aspect-[5/4] lg:aspect-[4/3]"
           >
             <Image
               src="/assets/landing/campus-handoff.png"
-              alt="Two UC students safely exchanging a textbook on campus"
+              alt="Illustration of two students handing over a textbook on campus"
               fill
               sizes="(max-width: 767px) 100vw, 55vw"
               className="object-cover"
@@ -62,10 +62,10 @@ export default function LandingPage() {
               </span>
               <span className="min-w-0 text-left">
                 <span className="block text-xs font-semibold leading-4 text-[#121c2a]">
-                  Face-to-Face
+                  In person
                 </span>
                 <span className="block text-[11px] leading-4 text-[#444653]">
-                  Safe Campus Hand-offs
+                  Meet on campus
                 </span>
               </span>
             </div>
