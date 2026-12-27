@@ -2,6 +2,8 @@
 -- Storage and Auth HTTP are not emulated: SQL on storage.objects and
 -- auth.users stands in for them.
 begin;
+-- Hosted Storage refuses SQL deletes without this. Local to this transaction.
+select set_config('storage.allow_delete_query', 'true', true);
 create temporary table qa_del_people(label text primary key,id uuid not null unique);
 insert into qa_del_people select label,gen_random_uuid()
 from unnest(array['admin','leaver','friend','busy','reported','held','fresh','suspended']) label;
