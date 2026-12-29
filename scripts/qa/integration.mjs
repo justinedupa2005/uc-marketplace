@@ -119,6 +119,10 @@ try {
   assertRunHealthy();
   if (!apiOnly) {
     setPhase("browser");
+    if (process.env.QA_DEVICE_MATRIX === "1") {
+      const { checkScreens } = await import("./lib/screens.mjs");
+      await checkScreens(config, context.accounts.seller);
+    }
     console.log("Running isolated browser-account workflows; traces, screenshots, video, and persisted session state are disabled.");
     const browserStartedAt = Date.now();
     await runNode(["node_modules/@playwright/test/cli.js", "test", "--project=anonymous-chromium", "--project=qa-chromium", "--forbid-only"], {

@@ -109,6 +109,7 @@ export default function LandingPage() {
               <p>Report listings or users in the app. For account or privacy questions, <Link className="text-[#0038a8] underline" href="/policies#contact">contact support</Link>. Never email ID photos.</p>
             </div>
           </div>
+          <p className="mt-6 text-sm leading-6 text-[#444653]"><strong>Trading safely.</strong> A verified profile does not guarantee a sale. Meet in a busy campus area, bring a friend and inspect the item before paying. Report requests for deposits or sign-in codes.</p>
           <Link href="/policies" className="mt-6 inline-block text-sm font-semibold text-[#0038a8] underline">Privacy and marketplace terms</Link>
         </section>
       </div>

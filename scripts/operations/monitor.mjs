@@ -31,7 +31,7 @@ export const databaseMetricsSql = `select pg_database_size(current_database())::
       when 'signup' then 10 when 'message' then 60 when 'report' then 5
       when 'school_id' then 4 when 'avatar' then 8 else 20 end
   ) bursts) as activity_bursts,
-  (select coalesce(sum((metadata->>'size')::bigint),0)::text from storage.objects) as storage_bytes,
+  (select coalesce(sum(coalesce((metadata->>'size')::bigint, 5242880)),0)::text from storage.objects) as storage_bytes,
   (select count(*) from pg_stat_activity where datname=current_database())::text as connections,
   current_setting('max_connections') as max_connections,
   (select count(*) from pg_stat_activity where datname=current_database() and state='active' and backend_type='client backend' and now()-query_start>interval '30 seconds')::text as slow_active_queries,
@@ -63,15 +63,20 @@ export function evaluateSignals(signals, selected = policy.staging, scope = "ful
   if (!signals.database) incidents.push("DATABASE_UNAVAILABLE");
   else {
     const db = signals.database;
+    function capacity(name, used, budget) {
+      const percent = used * 100 / budget;
+      if (percent >= 70) incidents.push(name + "_CAPACITY_" +
+        (percent >= 90 ? "CRITICAL" : percent >= 80 ? "PRESSURE" : "WARNING"));
+    }
     if (db.connections >= db.max_connections * 0.8) incidents.push("DATABASE_CONNECTION_PRESSURE");
     if (db.slow_active_queries > 0) incidents.push("SLOW_ACTIVE_QUERIES");
     if (db.free_policy !== 1) incidents.push("FREE_EMAIL_POLICY_UNCONFIRMED");
-    if (db.account_emails >= db.signup_budget * 0.8) incidents.push("EMAIL_CAPACITY_PRESSURE");
+    capacity("EMAIL", db.account_emails, db.signup_budget);
     if (db.activity_bursts > 0) incidents.push("ACTIVITY_REVIEW");
     if (!selected.databaseBudgetBytes || !selected.storageBudgetBytes) incidents.push("CAPACITY_BUDGETS_UNCONFIGURED");
     else {
-      if (db.database_bytes >= selected.databaseBudgetBytes * 0.8) incidents.push("DATABASE_CAPACITY_PRESSURE");
-      if (db.storage_bytes >= selected.storageBudgetBytes * 0.8) incidents.push("STORAGE_CAPACITY_PRESSURE");
+      capacity("DATABASE", db.database_bytes, selected.databaseBudgetBytes);
+      capacity("STORAGE", db.storage_bytes, selected.storageBudgetBytes);
     }
   }
   if (!signals.logs) incidents.push("SERVICE_LOGS_UNAVAILABLE");

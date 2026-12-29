@@ -195,9 +195,13 @@ test("monitor strips arbitrary provider fields and rejects missing/non-numeric c
   for (const count of [undefined, null, "", " ", true, "secret", -1, 1.5, Infinity]) assert.throws(() => countsOnly({ count }, ["count"]));
 });
 test("monitor distinguishes operational failures, suspicious traffic, capacity and missing telemetry", () => {
-  const clean = { deployment: { state: "READY" }, runtime: { errors: 0, serverFailures: 0, truncated: false }, database: { connections: 1, max_connections: 100, slow_active_queries: 0, database_bytes: 1, storage_bytes: 1, free_policy: 1, account_emails: 183, signup_budget: 230, activity_bursts: 0 },
+  const clean = { deployment: { state: "READY" }, runtime: { errors: 0, serverFailures: 0, truncated: false }, database: { connections: 1, max_connections: 100, slow_active_queries: 0, database_bytes: 1, storage_bytes: 1, free_policy: 1, account_emails: 160, signup_budget: 230, activity_bursts: 0 },
     logs: { requests: 1, auth_requests: 1, auth_failures: 0, api_errors: 0, smtp_errors: 0, database_errors: 0, storage_errors: 0, realtime_errors: 0, reservation_failures: 0 }, backup: { status: "healthy" } };
   assert.deepEqual(evaluateSignals(clean), []);
+  for (const [used, severity] of [[161, "WARNING"], [184, "PRESSURE"], [207, "CRITICAL"]]) {
+    assert.deepEqual(evaluateSignals({ ...clean, database: { ...clean.database, account_emails: used } }),
+      ["EMAIL_CAPACITY_" + severity]);
+  }
   assert.deepEqual(evaluateSignals({ ...clean, database: { ...clean.database, free_policy: 0, account_emails: 184, activity_bursts: 1 } }),
     ["FREE_EMAIL_POLICY_UNCONFIRMED", "EMAIL_CAPACITY_PRESSURE", "ACTIVITY_REVIEW"]);
   const hosted = { ...clean, runtime: null };
@@ -207,7 +211,7 @@ test("monitor distinguishes operational failures, suspicious traffic, capacity a
     assert.equal(evaluateSignals({ ...hosted, [key]: null }, selected, "hosted-only").length, 1);
   }
   const result = evaluateSignals({ ...clean, logs: { ...clean.logs, requests: 10000, auth_requests: 20, auth_failures: 12, smtp_errors: 1, reservation_failures: 1 }, database: { ...clean.database, storage_bytes: 1000000000, connections: 90 } });
-  for (const code of ["TRAFFIC_REVIEW", "AUTH_FAILURE_SPIKE", "SMTP_FAILURES", "RESERVATION_FAILURES", "DATABASE_CONNECTION_PRESSURE", "STORAGE_CAPACITY_PRESSURE"]) assert.ok(result.includes(code));
+  for (const code of ["TRAFFIC_REVIEW", "AUTH_FAILURE_SPIKE", "SMTP_FAILURES", "RESERVATION_FAILURES", "DATABASE_CONNECTION_PRESSURE", "STORAGE_CAPACITY_CRITICAL"]) assert.ok(result.includes(code));
   for (const code of ["DATABASE_UNAVAILABLE", "SERVICE_LOGS_UNAVAILABLE", "RUNTIME_COVERAGE_INCOMPLETE", "BACKUP_NOT_VERIFIED_FRESH"]) assert.ok(evaluateSignals({}).includes(code));
   assert.ok(evaluateSignals({ ...clean, runtime: { truncated: true } }).includes("RUNTIME_COVERAGE_INCOMPLETE"));
 });
