@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { setupQrUrl } from "../src/app/admin-security/setup-qr.ts";
+
+test("authenticator SVG keeps colors and trailing newline inside the data URL", () => {
+  const svg = '<svg fill="#000"></svg>\n';
+  const url = setupQrUrl("data:image/svg+xml;utf-8," + svg);
+  assert.doesNotMatch(url, /[#\s]/);
+  assert.equal(decodeURIComponent(url.split(",")[1]), svg);
+  assert.throws(() => setupQrUrl("https://example.invalid/qr"));
+});
 
 // Exercise the real guards with controlled Auth/database adapters. These tests
 // do not claim to exercise Next request caching, cookies, or Supabase RLS.
