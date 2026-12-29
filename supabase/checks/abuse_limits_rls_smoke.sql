@@ -82,6 +82,12 @@ reset role;
 select pg_temp.abuse_assert('only new reports are counted',(select count(*)=2 from private.abuse_events where action='report' and user_id=pg_temp.abuse_id('sender')));
 
 -- Uploads: deletion gives nothing back; the trusted Storage write is counted.
+update private.capacity_controls set pause_signups=true,pause_uploads=true;
+select pg_temp.abuse_assert('operator pause refuses signup',private.limit_signups('{}')#>>'{error,http_code}'='429');
+select pg_temp.abuse_rejected('operator pause refuses file creation',format('insert into storage.objects(bucket_id,name,owner_id) values(%L,%L,%L)','listing-images','blocked.png',pg_temp.abuse_id('seller')),'42501');
+select pg_temp.abuse_assert('clients cannot change capacity controls',not has_table_privilege('authenticated','private.capacity_controls','UPDATE') and not has_table_privilege('anon','private.capacity_controls','UPDATE'));
+update private.capacity_controls set pause_signups=false,pause_uploads=false;
+select pg_temp.abuse_rejected('storage headroom reserved',format('insert into storage.objects(bucket_id,name,owner_id,metadata) values(%L,%L,%L,%L)','listing-images','large.png',pg_temp.abuse_id('seller'),'{"size":900000000}'),'42501');
 select pg_temp.abuse_login('seller'); set local role authenticated;
 insert into storage.objects(bucket_id,name,owner_id) values('listing-images',auth.uid()::text||'/'||pg_temp.abuse_id('draft')::text||'/'||gen_random_uuid()::text||'.png',auth.uid()::text);
 with erased as(delete from storage.objects where bucket_id='listing-images' and owner_id=auth.uid()::text returning id)
@@ -116,5 +122,5 @@ delete from auth.users where id=pg_temp.abuse_id('newcomer');
 select pg_temp.abuse_assert('deleting an account removes its ledger entries',not exists(select 1 from private.abuse_events where user_id=pg_temp.abuse_id('newcomer')));
 
 select scenario,passed,observed from pg_temp.abuse_results order by scenario;
-select '__all_abuse_limit_checks_passed__' as scenario,count(*) as tests_run,bool_and(passed) and count(*)=26 as all_passed from pg_temp.abuse_results;
+select '__all_abuse_limit_checks_passed__' as scenario,count(*) as tests_run,bool_and(passed) and count(*)=30 as all_passed from pg_temp.abuse_results;
 rollback;

@@ -55,6 +55,7 @@ export default function PoliciesPage() {
         <p>Do not offer stolen or counterfeit goods, weapons, drugs, alcohol, tobacco, vapes, restricted products, personal data, credentials or academic cheating services. No scams, impersonation, harassment, spam, misleading listings, false reports or attempts to evade restrictions.</p>
         <h3>Transactions and disputes</h3>
         <p>Students are responsible for inspecting items and agreeing on prices and exchanges. UC Marketplace does not hold payments or guarantee items. Meet in a safe public place. Never send a deposit to an unknown seller. Paid placement is unavailable.</p>
+        <p>Keep meetup plans in the app. Leave if you feel pressured. Sellers should check their own payment account before handing over an item. A screenshot alone cannot prove payment.</p>
         <p className="mt-3">Report a listing or student through the app. Include the listing reference and relevant facts. Administrators may remove listings or suspend accounts. If you disagree with a decision, contact us with the reference and your reason for requesting a review.</p>
       </section>
       <section aria-labelledby="refunds">

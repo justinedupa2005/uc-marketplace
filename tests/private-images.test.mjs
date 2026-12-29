@@ -97,6 +97,28 @@ function directFixture({ failAt = -1, throwAt = -1, message } = {}) {
   return { api, uploaded, removed, policy };
 }
 
+test("large listing JPEGs shrink when possible and verification evidence stays original", async () => {
+  const fixture = directFixture();
+  const original = image("image/jpeg", 1048600);
+  const canvas = { getContext: () => ({ drawImage() {} }), toBlob: resolve => resolve(image("image/jpeg", 100)) };
+  let closed = 0;
+  globalThis.createImageBitmap = async () => ({ width: 4000, height: 3000, close() { closed++; } });
+  globalThis.document = { createElement: () => canvas };
+  try {
+    for (const bucket of ["listing-images", "student-verifications", "listing-images"]) {
+      assert.equal(await fixture.api.uploadPrivateImages(bucket, [imagePath], [original]), "uploaded");
+      canvas.toBlob = resolve => resolve(null);
+    }
+    assert.deepEqual([canvas.width, canvas.height, closed], [1920, 1440, 2]);
+    assert.equal(fixture.uploaded[0].file.size, 100);
+    assert.equal(fixture.uploaded[1].file, original);
+    assert.equal(fixture.uploaded[2].file, original);
+  } finally {
+    delete globalThis.createImageBitmap;
+    delete globalThis.document;
+  }
+});
+
 test("direct uploads use the session client, fixed private bucket, immutable objects and unchanged 5 MiB limit", async () => {
   const fixture = directFixture();
   const file = image("image/png", PRIVATE_IMAGE_MAX_BYTES);
