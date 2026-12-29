@@ -195,9 +195,11 @@ test("monitor strips arbitrary provider fields and rejects missing/non-numeric c
   for (const count of [undefined, null, "", " ", true, "secret", -1, 1.5, Infinity]) assert.throws(() => countsOnly({ count }, ["count"]));
 });
 test("monitor distinguishes operational failures, suspicious traffic, capacity and missing telemetry", () => {
-  const clean = { deployment: { state: "READY" }, runtime: { errors: 0, serverFailures: 0, truncated: false }, database: { connections: 1, max_connections: 100, slow_active_queries: 0, database_bytes: 1, storage_bytes: 1 },
+  const clean = { deployment: { state: "READY" }, runtime: { errors: 0, serverFailures: 0, truncated: false }, database: { connections: 1, max_connections: 100, slow_active_queries: 0, database_bytes: 1, storage_bytes: 1, free_policy: 1, account_emails: 183, signup_budget: 230, activity_bursts: 0 },
     logs: { requests: 1, auth_requests: 1, auth_failures: 0, api_errors: 0, smtp_errors: 0, database_errors: 0, storage_errors: 0, realtime_errors: 0, reservation_failures: 0 }, backup: { status: "healthy" } };
   assert.deepEqual(evaluateSignals(clean), []);
+  assert.deepEqual(evaluateSignals({ ...clean, database: { ...clean.database, free_policy: 0, account_emails: 184, activity_bursts: 1 } }),
+    ["FREE_EMAIL_POLICY_UNCONFIRMED", "EMAIL_CAPACITY_PRESSURE", "ACTIVITY_REVIEW"]);
   const hosted = { ...clean, runtime: null };
   assert.deepEqual(evaluateSignals(hosted, selected, "hosted-only"), []);
   assert.deepEqual(evaluateSignals(hosted), ["RUNTIME_COVERAGE_INCOMPLETE"]);

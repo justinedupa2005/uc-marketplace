@@ -1,6 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { contentAlerts, tabToModalControl } from "./qa-helpers";
 
+test("homepage shares a public image and offers help before registration", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const image = "/assets/landing/share.png";
+  const url = new URL(image, process.env.NEXT_PUBLIC_APP_URL ?? page.url()).href;
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", url);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", url);
+  const response = await page.request.get(image);
+  expect(response.status()).toBe(200);
+  const png = await response.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  await page.getByRole("link", { name: "How verification works" }).click();
+  await expect(page.getByRole("heading", { name: "Getting started" })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("link", { name: "contact support" }).click();
+  await expect(page).toHaveURL(/\/policies#contact$/);
+});
+
 test("students can review policies before submitting any data", async ({ page }) => {
   await page.goto("/register");
   // The policy opens in a new tab, so a half-filled form is never lost.
@@ -54,10 +72,10 @@ test("required form controls are found by accessible names without decorative as
 
 const fixtureId = "00000000-0000-4000-8000-000000000015";
 const protectedRoutes = [
-  "/marketplace", "/sell", "/favorites", "/my-listings", "/messages",
+  "/marketplace", "/sell", "/favorites", "/my-listings", "/messages", "/admin-security",
   `/messages/${fixtureId}`, "/reservations", `/reservations/${fixtureId}`,
   "/profile", "/profile/edit", "/profile/change-password", "/profile/delete-account", "/notifications",
-  "/verification", `/users/${fixtureId}`, `/listing/${fixtureId}`,
+  "/verification", `/users/${fixtureId}`, `/listing/${fixtureId}`, `/listings/${fixtureId}`,
   `/listing/${fixtureId}/edit`, "/admin", "/admin/users", `/admin/users/${fixtureId}`,
   "/admin/listings", `/admin/listings/${fixtureId}`, "/admin/reports",
   `/admin/reports/listing/${fixtureId}`, "/admin/verifications",

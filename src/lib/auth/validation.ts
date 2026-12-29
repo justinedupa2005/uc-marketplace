@@ -23,7 +23,7 @@ export const passwordSchema = z
     "Add a symbol to your password, such as ! or ?.");
 
 /** Change this date whenever the terms or privacy policy change in substance. */
-export const POLICY_VERSION = "2026-12-27";
+export const POLICY_VERSION = "2026-12-29";
 
 export const registrationSchema = z
   .object({

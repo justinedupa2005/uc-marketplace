@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { createQaFetch } from "../../scripts/qa/lib/process.mjs";
+import { fixtureCode, verifyFixturePage } from "../../scripts/qa/lib/fixture-totp.mjs";
 
 import type { Database } from "@/types/database";
 
@@ -73,6 +74,12 @@ export async function openQaSession(browser: Browser, role: QaRole): Promise<QaS
   const result = await test.step("QA fixture API login", () => api.auth.signInWithPassword({ email: account.email, password: account.password }));
   expect(Boolean(result.error), `${role} fixture Auth login must succeed`).toBe(false);
   expect(result.data.user?.id, `${role} login must match its dedicated fixture`).toBe(account.id);
+  if (role === "ADMIN") {
+    const factor = result.data.user?.factors?.find(item => item.factor_type === "totp" && item.status === "verified");
+    if (!factor) throw new Error("QA administrator needs a verified authenticator.");
+    const challenge = await api.auth.mfa.challengeAndVerify({ factorId: factor.id, code: fixtureCode(required("QA_ADMIN_TOTP_SECRET")) });
+    expect(Boolean(challenge.error), "Administrator API verification").toBe(false);
+  }
   const profile = await test.step("QA fixture own-profile inspection", async () => api.from("profiles").select("id,role,verification_status,account_status").eq("id", account.id).single());
   expect(Boolean(profile.error), `${role} own profile must be readable`).toBe(false);
   expect(profile.data?.role).toBe(role === "ADMIN" ? "admin" : "student");
@@ -101,6 +108,7 @@ export async function loginQaSession(page: Page, account: QaAccount) {
   await test.step("QA login password entry", () => page.getByLabel("Password", { exact: true }).fill(account.password));
   await test.step("QA login submission", () => page.getByRole("button", { name: "Log In", exact: true }).click());
   await test.step("QA login destination", async () => { await expect(page).not.toHaveURL(/\/login(?:\?|$)/); });
+  if (account.role === "ADMIN") await verifyFixturePage(page, required("QA_ADMIN_TOTP_SECRET"));
   // This catches a stale build wired to a different project before any workflow
   // mutation. No credentials are stored in browser state files.
   const project = new URL(required("QA_SUPABASE_URL")).hostname.split(".")[0];

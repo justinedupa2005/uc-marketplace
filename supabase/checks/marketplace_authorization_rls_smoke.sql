@@ -969,10 +969,22 @@ select set_config(
   'request.jwt.claims',
   json_build_object(
     'sub', (select id::text from pg_temp.authz_subjects where label = 'active_admin'),
-    'role', 'authenticated'
+    'role', 'authenticated', 'aal', 'aal1'
   )::text,
   true
 );
+set local role authenticated;
+
+insert into pg_temp.authz_results
+select 'password-only admin cannot review student IDs',
+  not private.is_active_admin() and not exists (
+    select 1 from public.verifications where id in (select id from pg_temp.authz_resources)
+  ) and not exists (select 1 from storage.objects where bucket_id = 'student-verifications'),
+  'admin and storage policies checked';
+reset role;
+select set_config('request.jwt.claims',
+  json_build_object('sub', (select id::text from pg_temp.authz_subjects where label = 'active_admin'),
+    'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 
 insert into pg_temp.authz_results
@@ -1078,7 +1090,7 @@ select set_config(
   'request.jwt.claims',
   json_build_object(
     'sub', (select id::text from pg_temp.authz_subjects where label = 'suspended_admin'),
-    'role', 'authenticated'
+    'role', 'authenticated', 'aal', 'aal2'
   )::text,
   true
 );

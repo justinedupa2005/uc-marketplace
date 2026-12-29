@@ -207,7 +207,16 @@ function toAuthorizedContext(
   };
 }
 
-export async function requireAuthenticatedProfile(nextPath = "/profile") {
+async function hasSecondFactor(access: AuthorizedAccessContext) {
+  try {
+    const { data, error } = await access.supabase.auth.getClaims();
+    return !error && data?.claims.sub === access.user.id && data.claims.aal === "aal2";
+  } catch {
+    return false;
+  }
+}
+
+async function requireProfile(nextPath: string) {
   let access: Awaited<ReturnType<typeof getCurrentAccessContext>>;
 
   try {
@@ -231,6 +240,20 @@ export async function requireAuthenticatedProfile(nextPath = "/profile") {
   }
 
   return toAuthorizedContext(access);
+}
+
+export async function requireAdminChallenge() {
+  const access = await requireProfile("/admin/verifications");
+  if (!isActiveAdmin(access.profile) || await hasSecondFactor(access)) {
+    redirect(getAuthorizedDestination(access.profile));
+  }
+  return access;
+}
+
+export async function requireAuthenticatedProfile(nextPath = "/profile") {
+  const access = await requireProfile(nextPath);
+  if (isActiveAdmin(access.profile) && !(await hasSecondFactor(access))) redirect("/admin-security");
+  return access;
 }
 
 export async function requireActiveProfile(nextPath = "/profile") {
@@ -280,7 +303,8 @@ export async function getActiveAdmin() {
     return null;
   }
 
-  return toAuthorizedContext(access);
+  const admin = toAuthorizedContext(access);
+  return await hasSecondFactor(admin) ? admin : null;
 }
 
 export async function requireActiveAdmin(nextPath = "/admin/verifications") {

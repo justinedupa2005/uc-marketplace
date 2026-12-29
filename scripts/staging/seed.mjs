@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { verifyStagingModerator } from "../qa/lib/fixture-totp.mjs";
 import { createManagementApi, fixtureStoragePaths, staging, validateFixtureCredentials, verifyStagingProject } from "./lib.mjs";
 import { QA_IMAGE, qaFailureMetadata } from "../qa/lib/fixtures.mjs";
 
@@ -72,6 +73,7 @@ from auth.users u where p.id=u.id and p.id='${adminId}'::uuid
 and u.email='staging-admin@example.test' and u.raw_app_meta_data->>'staging_fixture'='${marker}' returning p.id;` } });
   if (bootstrapped.length !== 1 || bootstrapped[0].id !== adminId) throw new Error("Staging administrator ownership check failed.");
   const moderator = accounts.admin.client;
+  await verifyStagingModerator(moderator);
   for (const role of ["seller", "buyer", "suspended", "pending"]) {
     phase = `synthetic ${role} verification`;
     const account = accounts[role];

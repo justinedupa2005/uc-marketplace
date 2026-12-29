@@ -125,7 +125,7 @@ select pg_temp.ok('the end is refused while the login exists',not public.confirm
 select pg_temp.ok('an interrupted deletion stays due',exists(select 1 from public.list_due_account_deletions(14) where user_id=pg_temp.who('leaver') and blocker is null)
   and public.start_account_deletion(pg_temp.who('leaver'),14));
 reset role;
-update auth.users set deleted_at=now() where id=pg_temp.who('leaver');
+update auth.users set deleted_at=now(), encrypted_password=null, email=null where id=pg_temp.who('leaver');
 set local role service_role;
 select pg_temp.ok('the end is recorded once the login is gone',public.confirm_account_deletion(pg_temp.who('leaver')));
 select pg_temp.ok('a finished deletion is no longer due',not exists(select 1 from public.list_due_account_deletions(0) where user_id=pg_temp.who('leaver')));

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyStagingModerator } from "../qa/lib/fixture-totp.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { createManagementApi, staging, validateFixtureCredentials, verifyStagingProject } from "./lib.mjs";
 
@@ -54,6 +55,7 @@ try {
   }
   const pendingDocument = await clients.pending.from("verifications").select("document_path").eq("status", "pending").single();
   assert.ok(!pendingDocument.error && pendingDocument.data?.document_path);
+  await verifyStagingModerator(clients.admin);
   const allowed = await clients.admin.storage.from("student-verifications").download(pendingDocument.data.document_path);
   assert.ok(!allowed.error && allowed.data.size > 0);
   const denied = await clients.buyer.storage.from("student-verifications").download(pendingDocument.data.document_path);

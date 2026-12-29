@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseArguments, policy, run, validatePolicy, validateTarget } from "../scripts/privacy/accounts.mjs";
 import { registry } from "../scripts/privacy/school-ids.mjs";
+import { daily } from "../scripts/privacy/daily.mjs";
 
 const ref = registry.staging.supabaseProjectRef, production = registry.production.supabaseProjectRef;
 const id = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222";
@@ -24,6 +25,16 @@ function fakeClient(overrides = {}) {
     auth: { admin: { async deleteUser(userId, soft) { calls.push(`auth:${userId === id}:${soft}`); return { data: {}, error: null }; } } },
   };
 }
+
+test("daily privacy review defaults to counts and blocks unapproved production changes", async () => {
+  const client = fakeClient({ school_id_retention_summary: { unconfirmed: 1 } });
+  const report = await daily(env(ref, "staging"), [], () => client);
+  assert.equal(report.attention, true);
+  assert.deepEqual(client.calls, ["school_id_retention_summary", "account_deletion_summary"]);
+  await assert.rejects(daily(env(production, "production"), ["purge"]), /not approved/);
+  await assert.rejects(daily(env(ref, "staging", { PRIVACY_CONFIRM: undefined }), ["purge"]), /CONFIRM/);
+  await assert.rejects(daily(env(ref, "staging"), ["purge", "--days=0"]), /Expected/);
+});
 
 test("production deletion stays off until the owner turns it on", () => {
   assert.equal(policy.productionEnabled, false);

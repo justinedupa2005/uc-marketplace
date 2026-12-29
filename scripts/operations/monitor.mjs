@@ -22,6 +22,15 @@ export const logQuery = `select
   from logs where source in ('edge_logs','auth_logs','postgres_logs','storage_logs','realtime_logs') limit 1`;
 
 export const databaseMetricsSql = `select pg_database_size(current_database())::text as database_bytes,
+  (select coalesce(sum(emails),0) from private.email_sends where occurred_at >= now()-interval '24 hours') as account_emails,
+  (select signup_emails_per_day from private.email_overflow_settings where id) as signup_budget,
+  (select count(*) from private.email_overflow_settings where monthly_budget_usd = 0) as free_policy,
+  (select count(*) from (
+    select action, user_id from private.abuse_events where occurred_at >= now()-interval '15 minutes'
+    group by action, user_id having count(*) >= case action
+      when 'signup' then 10 when 'message' then 60 when 'report' then 5
+      when 'school_id' then 4 when 'avatar' then 8 else 20 end
+  ) bursts) as activity_bursts,
   (select coalesce(sum((metadata->>'size')::bigint),0)::text from storage.objects) as storage_bytes,
   (select count(*) from pg_stat_activity where datname=current_database())::text as connections,
   current_setting('max_connections') as max_connections,
@@ -56,6 +65,9 @@ export function evaluateSignals(signals, selected = policy.staging, scope = "ful
     const db = signals.database;
     if (db.connections >= db.max_connections * 0.8) incidents.push("DATABASE_CONNECTION_PRESSURE");
     if (db.slow_active_queries > 0) incidents.push("SLOW_ACTIVE_QUERIES");
+    if (db.free_policy !== 1) incidents.push("FREE_EMAIL_POLICY_UNCONFIRMED");
+    if (db.account_emails >= db.signup_budget * 0.8) incidents.push("EMAIL_CAPACITY_PRESSURE");
+    if (db.activity_bursts > 0) incidents.push("ACTIVITY_REVIEW");
     if (!selected.databaseBudgetBytes || !selected.storageBudgetBytes) incidents.push("CAPACITY_BUDGETS_UNCONFIGURED");
     else {
       if (db.database_bytes >= selected.databaseBudgetBytes * 0.8) incidents.push("DATABASE_CAPACITY_PRESSURE");
@@ -165,7 +177,7 @@ export async function monitor(env, adapters = {}, scope = "full") {
   const signals = { database: null, logs: null, deployment: null, runtime: null, backup: null };
   try {
     const { client } = await (adapters.connect ?? connect)(env);
-    try { signals.database = countsOnly((await client.query(databaseMetricsSql)).rows[0], ["database_bytes", "storage_bytes", "connections", "max_connections", "slow_active_queries", "realtime_database_connections", "deadlocks_total"]); }
+    try { signals.database = countsOnly((await client.query(databaseMetricsSql)).rows[0], ["database_bytes", "storage_bytes", "connections", "max_connections", "slow_active_queries", "realtime_database_connections", "deadlocks_total", "account_emails", "signup_budget", "free_policy", "activity_bursts"]); }
     finally { await client.end(); }
   } catch { /* Missing coverage must remain visible. */ }
   try { signals.logs = await (adapters.logs ?? readLogCounts)(env); } catch { /* No raw API body/errors. */ }

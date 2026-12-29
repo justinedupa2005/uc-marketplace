@@ -41,6 +41,10 @@ export async function runHostedBrowsers(context, bypassSecret, evidence, phase, 
     session.page = await browserContext.newPage();
     evidence.activeIdentity = role;
     await login(session.page, account);
+    if (role === "admin") {
+      const { verifyFixturePage } = await import("../qa/lib/fixture-totp.mjs");
+      await verifyFixturePage(session.page, account.totp);
+    }
     return session;
   }
   async function login(page, account) {

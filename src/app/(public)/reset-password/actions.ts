@@ -3,12 +3,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { isAuthRateLimitError } from "@/lib/abuse-limits";
 import {
   getValidatedUser,
   hasRecoveryMarker,
   RECOVERY_COOKIE_NAME,
 } from "@/lib/auth/server";
 import { resetPasswordSchema } from "@/lib/auth/validation";
+import { reportOperationalEvent } from "@/lib/observability/events";
 
 export type ResetPasswordState = {
   message: string | null;
@@ -29,8 +31,6 @@ function getPasswordUpdateError(code: string | undefined) {
     case "refresh_token_not_found":
     case "refresh_token_already_used":
       return "This password reset is invalid or has expired.";
-    case "over_request_rate_limit":
-      return "Too many attempts. Please wait and try again.";
     default:
       return "Your password could not be updated. Request a new password reset and try again.";
   }
@@ -72,7 +72,7 @@ export async function updatePassword(
       if (error) {
         return {
           status: "error",
-          message: getPasswordUpdateError(error.code),
+          message: isAuthRateLimitError(error) ? "Too many attempts. Please wait and try again." : getPasswordUpdateError(error.code),
         };
       }
 
@@ -86,7 +86,8 @@ export async function updatePassword(
       cookieStore.delete(RECOVERY_COOKIE_NAME);
 
       if (signOutError) {
-        console.error("Password changed but local recovery sign-out reported an error", {
+        reportOperationalEvent("auth_request_failed", {
+          operation: "logout", route: "reset-password",
           code: signOutError.code,
           status: signOutError.status,
         });

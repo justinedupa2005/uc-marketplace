@@ -26,7 +26,7 @@ function getRegistrationError(code: string | undefined) {
     case "over_request_rate_limit":
       return "Too many people are registering right now. Please try again in about an hour.";
     case "email_address_not_authorized":
-      return "Supabase cannot send a confirmation to this address with its default email service. Use the email connected to your Supabase organization for testing, or configure custom SMTP.";
+      return "We couldn't send a confirmation email. Please try again later or contact support.";
     case "email_address_invalid":
       return "Enter a real email inbox. Example and test email domains are not supported.";
     case "captcha_failed":
@@ -35,7 +35,7 @@ function getRegistrationError(code: string | undefined) {
     case "signup_disabled":
       return "New account registration is currently unavailable.";
     case "request_timeout":
-      return "Supabase took too long to respond. Please try again.";
+      return "Registration took too long. Check your inbox before trying again.";
     case "validation_failed":
       return "Check your registration details and try again.";
     case "unexpected_failure":

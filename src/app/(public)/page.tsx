@@ -1,5 +1,22 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+
+const title = "UC Marketplace";
+const description = "Buy and sell textbooks, electronics and everyday essentials with other UC Main students. Arrange a meetup on campus.";
+const image = {
+  url: "/assets/landing/share.png",
+  width: 1200,
+  height: 630,
+  alt: "UC Marketplace. Buy and sell on campus. For UC Main students.",
+};
+
+export const metadata: Metadata = {
+  metadataBase: process.env.NEXT_PUBLIC_APP_URL,
+  description,
+  openGraph: { type: "website", url: "/", title, description, images: [image] },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+};
 
 export default function LandingPage() {
   return (
@@ -19,12 +36,11 @@ export default function LandingPage() {
         <div className="flex flex-1 flex-col justify-center gap-9 py-7 md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(420px,1.1fr)] md:items-center md:gap-12 md:py-10 lg:gap-20">
           <section className="mx-auto flex w-full max-w-xl flex-col items-center text-center md:mx-0 md:items-start md:text-left">
             <h1 className="max-w-[320px] text-[32px] font-bold leading-[1.08] tracking-[-0.035em] sm:max-w-md sm:text-5xl lg:max-w-xl lg:text-6xl">
-              Your campus marketplace for UC Main students.
+              Buy and sell with UC Main students.
             </h1>
 
             <p className="mt-5 max-w-[340px] text-sm leading-6 text-[#444653] sm:max-w-lg sm:text-base sm:leading-7">
-              Buy and sell textbooks, electronics, and dorm essentials with your peers. Reserve an
-              item in the app, then meet on campus to check it and hand it over in person.
+              Find textbooks, electronics and dorm essentials. Message the seller and arrange a meetup on campus.
             </p>
 
             <div className="mt-7 grid w-full max-w-sm gap-3 sm:grid-cols-2 md:max-w-md">
@@ -41,6 +57,12 @@ export default function LandingPage() {
                 Log In
               </Link>
             </div>
+            <p className="mt-5 text-sm leading-6 text-[#444653]">
+              Private testing only. Use test data and never upload a real school ID.
+            </p>
+            <Link href="#help" className="mt-2 inline-block text-sm font-semibold text-[#0038a8] underline">
+              How verification works
+            </Link>
           </section>
 
           <section
@@ -65,12 +87,30 @@ export default function LandingPage() {
                   In person
                 </span>
                 <span className="block text-[11px] leading-4 text-[#444653]">
-                  Meet on campus
+                  Inspect items before paying
                 </span>
               </span>
             </div>
           </section>
         </div>
+        <section id="help" aria-labelledby="help-title" className="mt-12 border-t border-[#c4c5d5] pt-8">
+          <h2 id="help-title" className="text-2xl font-bold text-[#002576]">Getting started</h2>
+          <div className="mt-5 grid gap-6 text-sm leading-6 text-[#444653] md:grid-cols-3">
+            <div>
+              <h3 className="font-semibold text-[#121c2a]">How do I get verified?</h3>
+              <p>Register, confirm your email, then sign in and open Verification. An administrator reviews your submission. During testing, use a sample ID only.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#121c2a]">Missing a confirmation email?</h3>
+              <p>Check your spam folder and the address you entered. Request a new email from the confirmation screen if needed. Never share a sign-in code.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#121c2a]">Need help or want to report a problem?</h3>
+              <p>Report listings or users in the app. For account or privacy questions, <Link className="text-[#0038a8] underline" href="/policies#contact">contact support</Link>. Never email ID photos.</p>
+            </div>
+          </div>
+          <Link href="/policies" className="mt-6 inline-block text-sm font-semibold text-[#0038a8] underline">Privacy and marketplace terms</Link>
+        </section>
       </div>
     </main>
   );

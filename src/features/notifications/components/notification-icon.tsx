@@ -54,6 +54,7 @@ export function NotificationIcon({
       break;
     case "verification_rejected":
     case "account_suspended":
+    case "account_security":
       paths = (
         <>
           <path d="m10.3 3.8-8.4 14a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3l-8.4-14a2 2 0 0 0-3.4 0Z" />
