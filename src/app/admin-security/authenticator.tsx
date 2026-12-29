@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import { isAuthRateLimitError } from "@/lib/abuse-limits";
+import { setupQrUrl } from "./setup-qr";
 
 export function Authenticator({ verifiedId }: { verifiedId?: string }) {
   const [setup, setSetup] = useState<{ id: string; qr: string; secret: string }>();
@@ -21,7 +22,7 @@ export function Authenticator({ verifiedId }: { verifiedId?: string }) {
       if (!factorId) {
         const { data, error } = await mfa.enroll({ factorType: "totp", issuer: "UC Marketplace" });
         if (error) throw error;
-        setSetup({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+        setSetup({ id: data.id, qr: setupQrUrl(data.totp.qr_code), secret: data.totp.secret });
         return;
       }
       const code = String(form.get("code") ?? "");
