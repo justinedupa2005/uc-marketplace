@@ -32,7 +32,7 @@ $$;
 create function pg_temp.qa15_login(p_label text)
 returns void language sql security invoker set search_path = '' as $$
   select set_config('request.jwt.claim.sub', (select id::text from pg_temp.qa15_subjects where label = p_label), true);
-  select set_config('request.jwt.claims', json_build_object('sub', (select id::text from pg_temp.qa15_subjects where label = p_label), 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', (select id::text from pg_temp.qa15_subjects where label = p_label), 'role', 'authenticated', 'aal', case when p_label in ('admin','admin_two') then 'aal2' else 'aal1' end)::text, true);
 $$;
 create function pg_temp.qa15_expect_rejected(p_scenario text, p_statement text, p_expected_state text)
 returns void language plpgsql security invoker set search_path = '' as $$

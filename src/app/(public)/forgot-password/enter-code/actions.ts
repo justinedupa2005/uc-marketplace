@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { isAuthRateLimitError } from "@/lib/abuse-limits";
 import { hasRecoveryGrantSecret } from "@/lib/auth/recovery-grant";
 import { grantRecovery } from "@/lib/auth/recovery-session";
 import { emailCodeSchema } from "@/lib/auth/validation";
@@ -36,7 +37,7 @@ export async function verifyRecoveryCode(
       type: "recovery",
     });
 
-    if (error?.code === "over_request_rate_limit") {
+    if (isAuthRateLimitError(error)) {
       return { message: "Too many attempts. Please wait before trying again." };
     }
     if (error && (!error.status || error.status >= 500)) return { message: UNAVAILABLE };

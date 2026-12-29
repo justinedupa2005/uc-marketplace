@@ -1,0 +1,19 @@
+name: Public homepage availability
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'justinedupa2005/uc-marketplace' && github.event.repository.private == false && vars.UC_PUBLIC_MONITOR == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Require the public homepage without a sign-in redirect
+        shell: bash
+        run: |
+          status=$(curl --silent --show-error --max-time 20 --max-filesize 1048576 --output "$RUNNER_TEMP/home.html" --write-out '%{http_code}' https://uc-online-shop.vercel.app/)
+          test "$status" = 200
+          grep -Fq 'href="/register"' "$RUNNER_TEMP/home.html"
+          grep -Fq 'UC Marketplace' "$RUNNER_TEMP/home.html"

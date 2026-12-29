@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   "listing_removed",
   "account_suspended",
   "account_reactivated",
+  "account_security",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -62,6 +63,7 @@ export function getNotificationDestination(notification: {
   switch (type) {
     case "verification_approved":
     case "account_reactivated":
+    case "account_security":
       return "/profile";
     case "verification_rejected":
       return "/verification";

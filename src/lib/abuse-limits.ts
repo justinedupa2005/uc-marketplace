@@ -1,6 +1,10 @@
 // The database enforces every limit. These helpers only recognize its refusal,
 // so people see "wait" instead of a generic failure.
-type LimitError = { code?: unknown; message?: unknown } | null | undefined;
+type LimitError = { code?: unknown; message?: unknown; status?: unknown } | null | undefined;
+
+export function isAuthRateLimitError(error: LimitError) {
+  return error?.status === 429 || error?.code === "over_request_rate_limit" || error?.code === "over_email_send_rate_limit";
+}
 
 export const UPLOAD_LIMIT_MESSAGE =
   "You've reached the upload limit for now. Please try again later.";

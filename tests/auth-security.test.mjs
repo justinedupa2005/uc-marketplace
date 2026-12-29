@@ -28,6 +28,9 @@ const profile = (role = "student", verification = "verified", account = "active"
 function installFixture(row, options = {}) {
   const calls = [];
   const supabase = {
+    auth: { async getClaims() {
+      return { data: { claims: { sub: options.sub ?? id, aal: options.aal ?? "aal2" } }, error: options.claimError };
+    } },
     from(table) {
       calls.push(["from", table]);
       return { select(columns) {
@@ -137,6 +140,17 @@ test("marketplace guards reject admin, unverified, pending, rejected, suspended,
     if (role === "student" && verification === "verified" && account === "active") assert.equal((await guards.requireVerifiedActiveStudent()).user.id, id);
     else assert.equal(await redirectLocation(() => guards.requireVerifiedActiveStudent()), account !== "active" ? "/account-status" : role === "admin" ? "/admin/verifications" : "/verification");
   }
+});
+
+test("admin pages and document access require verified second-factor claims from the same user", async () => {
+  for (const options of [{ aal: "aal1" }, { sub: "other" }, { claimError: new Error("offline") }]) {
+    installFixture(profile("admin"), options);
+    assert.equal(await guards.getActiveAdmin(), null);
+    assert.equal(await redirectLocation(() => guards.requireActiveAdmin()), "/admin-security");
+    assert.equal((await guards.requireAdminChallenge()).user.id, id);
+  }
+  installFixture(profile("student"), { aal: "aal1" });
+  assert.equal(await redirectLocation(() => guards.requireAdminChallenge()), "/marketplace");
 });
 
 test("admin guards reject every student state and every non-active admin", async () => {

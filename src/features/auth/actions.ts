@@ -5,17 +5,27 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { RECOVERY_COOKIE_NAME } from "@/lib/auth/server";
+import { reportOperationalEvent } from "@/lib/observability/events";
 import { createClient } from "@/lib/supabase/server";
 
 export async function logout() {
+  return endSession("local");
+}
+
+export async function logoutEverywhere() {
+  return endSession("global");
+}
+
+async function endSession(scope: "local" | "global") {
   let signedOut = false;
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signOut({ scope: "local" });
+    const { error } = await supabase.auth.signOut({ scope });
 
     if (error) {
-      console.error("Unable to revoke the local Supabase session", {
+      reportOperationalEvent("auth_request_failed", {
+        operation: "logout",
         code: error.code,
         status: error.status,
       });
@@ -23,7 +33,7 @@ export async function logout() {
       signedOut = true;
     }
   } catch {
-    console.error("Unable to reach Supabase while signing out");
+    reportOperationalEvent("auth_request_failed", { operation: "logout" });
   }
 
   if (signedOut) {

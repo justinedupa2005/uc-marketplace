@@ -23,6 +23,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -50,6 +51,7 @@ export type Database = {
           seller_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -110,6 +112,7 @@ export type Database = {
           listing_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           listing_id: string
@@ -153,6 +156,7 @@ export type Database = {
           sort_order: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -194,6 +198,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -289,6 +294,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           condition: string
@@ -296,7 +302,7 @@ export type Database = {
           description: string
           id?: string
           price: number
-          search_text?: string | null
+          search_text?: never
           seller_id: string
           status?: string
           submission_token?: string | null
@@ -310,7 +316,7 @@ export type Database = {
           description?: string
           id?: string
           price?: number
-          search_text?: string | null
+          search_text?: never
           seller_id?: string
           status?: string
           submission_token?: string | null
@@ -344,6 +350,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           cancelled_at?: string | null
@@ -430,6 +437,7 @@ export type Database = {
           read_at: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           conversation_id: string
@@ -486,6 +494,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id?: string | null
           created_at?: string
@@ -561,6 +570,7 @@ export type Database = {
           verification_status: string
           year_level: number | null
         }
+        ComputedFields: never
         Insert: {
           account_status?: string
           avatar_path?: string | null
@@ -603,6 +613,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           cancelled_at?: string | null
@@ -681,6 +692,7 @@ export type Database = {
           subject_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -770,6 +782,7 @@ export type Database = {
           user_id: string
           year_level_snapshot: number
         }
+        ComputedFields: never
         Insert: {
           course_snapshot: string
           created_at?: string
@@ -833,6 +846,7 @@ export type Database = {
           verification_status: string | null
           year_level: number | null
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           course?: string | null
@@ -888,7 +902,10 @@ export type Database = {
         Args: { p_account_status: string; p_user_id: string }
         Returns: undefined
       }
-      cancel_account_deletion: { Args: never; Returns: boolean }
+      cancel_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_listing_reservation: {
         Args: { p_reservation_id: string }
         Returns: string
@@ -917,7 +934,10 @@ export type Database = {
       }
       discard_listing_draft: { Args: { p_listing_id: string }; Returns: string }
       erase_account: { Args: { p_user_id: string }; Returns: boolean }
-      get_account_deletion_request: { Args: never; Returns: string }
+      get_account_deletion_request: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_admin_report_note: {
         Args: { p_kind: string; p_report_id: string }
         Returns: string
@@ -944,7 +964,7 @@ export type Database = {
         }[]
       }
       get_my_listing_interaction_contexts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           listing_id: string
           status: string
@@ -952,7 +972,7 @@ export type Database = {
         }[]
       }
       get_my_notification_state: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           snapshot_at: string
           unread_count: number
@@ -1047,7 +1067,10 @@ export type Database = {
         Args: { p_details?: string; p_reason: string; p_subject_id: string }
         Returns: string
       }
-      request_account_deletion: { Args: never; Returns: string }
+      request_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       request_listing_reservation: {
         Args: { p_listing_id: string }
         Returns: string

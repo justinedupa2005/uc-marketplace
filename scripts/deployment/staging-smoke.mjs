@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyFixturePage } from "../qa/lib/fixture-totp.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,6 +144,7 @@ async function main() {
       await page.getByLabel("Email address", { exact: true }).fill(`staging-${role}@example.test`);
       await page.getByLabel("Password", { exact: true }).fill(input.accounts[role]);
       await page.getByRole("button", { name: "Log In", exact: true }).click();
+      if (role === "admin") await verifyFixturePage(page, process.env.STAGING_FIXTURE_TOTP_SECRET);
       const destination = role === "admin" ? "/admin/verifications" : role === "pending" ? "/verification"
         : role === "suspended" ? "/account-status" : "/marketplace";
       await page.waitForURL((url) => url.origin === origin && url.pathname === destination);

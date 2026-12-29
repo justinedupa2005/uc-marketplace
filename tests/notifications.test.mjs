@@ -15,7 +15,8 @@ const row = (type, overrides = {}) => ({
 });
 
 test("notification types are controlled and unknown values fail closed", () => {
-  assert.equal(NOTIFICATION_TYPES.length, 13);
+  assert.equal(NOTIFICATION_TYPES.length, 14);
+  assert.equal(getNotificationDestination(row("account_security")), "/profile");
   for (const type of NOTIFICATION_TYPES) assert.equal(isNotificationType(type), true);
   assert.equal(isNotificationType("arbitrary"), false);
   assert.equal(getNotificationDestination(row("javascript:alert(1)")), null);

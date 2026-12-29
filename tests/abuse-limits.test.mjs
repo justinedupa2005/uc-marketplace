@@ -25,6 +25,8 @@ registerHooks({ resolve(specifier, context, nextResolve) {
 } });
 const { register } = await import("../src/app/(public)/register/actions.ts");
 const { login } = await import("../src/app/(public)/login/actions.ts");
+const { logout, logoutEverywhere } = await import("../src/features/auth/actions.ts");
+const { verifyRegistrationCode } = await import("../src/app/(public)/register/check-email/actions.ts");
 const { requestPasswordReset } = await import("../src/app/(public)/forgot-password/actions.ts");
 const { resendConfirmation } = await import("../src/app/(public)/register/resend-confirmation/actions.ts");
 const { sendMessage } = await import("../src/features/messages/actions.ts");
@@ -83,6 +85,67 @@ test("limited messages and reports ask the student to wait; other failures stay 
       ];
       for (const result of results) { assert.match(result.message, expected); assert.doesNotMatch(result.message, /private/); }
     }
+  });
+});
+
+test("only explicit all-device logout revokes other sessions and failures stay visible", async () => {
+  await withEnvironment({}, async () => {
+    const scopes = [];
+    const signOut = async ({ scope }) => { scopes.push(scope); return { error: scopes.length === 3 ? { status: 500 } : null }; };
+    globalThis[fixtureKey] = { client: { auth: { signOut } } };
+    await assert.rejects(logout(), /logged-out/);
+    await assert.rejects(logoutEverywhere(), /logged-out/);
+    await assert.rejects(logoutEverywhere(), /logout=failed/);
+    assert.deepEqual(scopes, ["local", "global", "global"]);
+  });
+});
+
+test("login, confirmation and resend recognize HTTP 429 without a provider code", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL }, async () => {
+    const limited = async () => ({ error: { status: 429 } });
+    globalThis[fixtureKey] = { client: { auth: { signInWithPassword: limited, verifyOtp: limited, resend: limited } } };
+    const data = form({ email: registration.email, password, code: "12345678" });
+    for (const submit of [login, verifyRegistrationCode, resendConfirmation]) {
+      assert.match((await submit({ message: null }, data)).message, /Too many.*wait/i);
+    }
+  });
+});
+
+test("registration and resend keep provider configuration out of student messages", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL }, async () => {
+    const refused = async () => ({ data: {}, error: { code: "email_address_not_authorized", status: 403 } });
+    globalThis[fixtureKey] = { client: { auth: { signUp: refused, resend: refused } } };
+    for (const submit of [register, resendConfirmation]) {
+      const { message } = await submit({ message: null }, form(registration));
+      assert.match(message, /contact support/);
+      assert.doesNotMatch(message, /supabase|smtp|organization/i);
+    }
+  });
+});
+
+test("resend logs only recognized operational metadata", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL }, async () => {
+    const logs = [];
+    console.warn = console.error = (...args) => logs.push(args.join(" "));
+    const resend = async () => ({ error: { code: "private-provider-detail", status: 500 } });
+    globalThis[fixtureKey] = { client: { auth: { resend } } };
+    await resendConfirmation({ message: null }, form({ email: registration.email }));
+    assert.equal(logs.length, 1);
+    assert.doesNotMatch(logs[0], /private-provider-detail|student@example/);
+    assert.equal(JSON.parse(logs[0]).operation, "resend");
+  });
+});
+
+test("registration sends only student profile fields and never puts credentials in metadata", async () => {
+  await withEnvironment({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined, NEXT_PUBLIC_APP_URL: appURL }, async () => {
+    let metadata;
+    globalThis[fixtureKey] = { client: { auth: { async signUp({ options }) {
+      metadata = options.data;
+      return { data: {}, error: { status: 429 } };
+    } } } };
+    await register({ message: null }, form(registration));
+    assert.deepEqual(Object.keys(metadata).sort(), ["course", "full_name", "policy_version", "student_id_number", "year_level"]);
+    assert.ok(!JSON.stringify(metadata).includes(password));
   });
 });
 

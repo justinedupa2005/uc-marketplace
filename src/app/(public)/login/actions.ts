@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { isAuthRateLimitError } from "@/lib/abuse-limits";
 import {
   getAuthorizedDestination,
   parseAuthorizationProfile,
@@ -56,10 +57,7 @@ export async function login(
 
     if (error) {
       reportOperationalEvent("auth_request_failed", { operation: "login", code: error.code, status: error.status });
-      if (
-        error.code === "over_request_rate_limit" ||
-        error.code === "over_email_send_rate_limit"
-      ) {
+      if (isAuthRateLimitError(error)) {
         return {
           message: "Too many login attempts. Please wait and try again.",
         };
@@ -96,7 +94,8 @@ export async function login(
       .maybeSingle();
 
     if (profileError) {
-      console.error("Unable to load the login profile", {
+      reportOperationalEvent("database_request_failed", {
+        operation: "login",
         code: profileError.code,
       });
       await supabase.auth.signOut({ scope: "local" });

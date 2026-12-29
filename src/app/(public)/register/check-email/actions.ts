@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 
+import { isAuthRateLimitError } from "@/lib/abuse-limits";
 import { forgetPendingConfirmation } from "@/lib/auth/pending-confirmation";
+import { reportOperationalEvent } from "@/lib/observability/events";
 import { emailCodeSchema } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,10 +34,7 @@ export async function verifyRegistrationCode(
     });
 
     if (error) {
-      if (
-        error.code === "over_request_rate_limit" ||
-        error.code === "over_email_send_rate_limit"
-      ) {
+      if (isAuthRateLimitError(error)) {
         return { message: "Too many attempts. Please wait before trying again." };
       }
 
@@ -52,7 +51,8 @@ export async function verifyRegistrationCode(
     });
 
     if (signOutError) {
-      console.error("Unable to end registration verification session", {
+      reportOperationalEvent("auth_request_failed", {
+        operation: "logout", route: "register",
         code: signOutError.code,
         status: signOutError.status,
       });

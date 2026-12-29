@@ -12,6 +12,7 @@ const PROTECTED_ROUTE_ROOTS = [
   "/notifications",
   "/verification",
   "/admin",
+  "/admin-security",
 ] as const;
 
 function matchesRouteRoot(pathname: string, routeRoot: string) {

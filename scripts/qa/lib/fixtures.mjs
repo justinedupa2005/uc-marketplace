@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { assertDatabaseRunOwnership } from "./fixture-ownership.mjs";
 import { setFixtureProfileState } from "./fixture-state.mjs";
+import { fixtureCode } from "./fixture-totp.mjs";
 
 export { assertDatabaseRunOwnership } from "./fixture-ownership.mjs";
 
@@ -110,6 +111,12 @@ export async function provisionAccounts(context) {
       });
     }
     requireResult(await accounts[role].client.auth.signInWithPassword({ email, password }), `Sign in ${role}`);
+    if (role === "admin") {
+      const { mfa } = accounts.admin.client.auth;
+      const factor = requireResult(await mfa.enroll({ factorType: "totp" }), "QA admin enrollment");
+      accounts.admin.totp = factor.totp.secret;
+      requireResult(await mfa.challengeAndVerify({ factorId: factor.id, code: fixtureCode(accounts.admin.totp) }), "QA admin verification");
+    }
     if (role === "pending" || role === "rejected") {
       const verificationId = randomUUID();
       const documentPath = `${id}/${verificationId}/student-id.png`;
@@ -167,6 +174,7 @@ export function accountEnvironment(accounts) {
     [`QA_${role.toUpperCase()}_ID`, account.id],
     [`QA_${role.toUpperCase()}_EMAIL`, account.email],
     [`QA_${role.toUpperCase()}_PASSWORD`, account.password],
+    ...(role === "admin" && account.totp ? [["QA_ADMIN_TOTP_SECRET", account.totp]] : []),
   ]));
 }
 

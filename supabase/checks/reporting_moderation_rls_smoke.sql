@@ -49,7 +49,7 @@ begin
   select id into strict v_actor from pg_temp.step13_subjects where label = p_actor;
   perform set_config('request.jwt.claim.sub', v_actor::text, true);
   perform set_config('request.jwt.claims',
-    json_build_object('sub', v_actor, 'role', 'authenticated')::text, true);
+    json_build_object('sub', v_actor, 'role', 'authenticated', 'aal', case when p_actor in ('admin','admin_two') then 'aal2' else 'aal1' end)::text, true);
   execute 'set local role authenticated';
   begin
     execute p_statement;

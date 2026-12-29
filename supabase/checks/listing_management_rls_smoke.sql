@@ -368,7 +368,7 @@ select set_config(
   'request.jwt.claims',
   json_build_object(
     'sub', (select id::text from pg_temp.step7_subjects where label = 'admin'),
-    'role', 'authenticated'
+    'role', 'authenticated', 'aal', 'aal2'
   )::text,
   true
 );

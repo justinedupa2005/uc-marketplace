@@ -3,6 +3,11 @@ import { PGlite } from "@electric-sql/pglite";
 import test from "node:test";
 import { setFixtureProfileState } from "../scripts/qa/lib/fixture-state.mjs";
 import { assertDatabaseRunOwnership } from "../scripts/qa/lib/fixture-ownership.mjs";
+import { fixtureCode } from "../scripts/qa/lib/fixture-totp.mjs";
+
+test("disposable authenticator matches the six-digit RFC 6238 test vector", () => {
+  assert.equal(fixtureCode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59000), "287082");
+});
 
 const id = "11111111-1111-4111-8111-111111111111";
 const otherId = "22222222-2222-4222-8222-222222222222";

@@ -2,10 +2,12 @@
 
 import { z } from "zod";
 
+import { isAuthRateLimitError } from "@/lib/abuse-limits";
 import { getAppUrl } from "@/lib/auth/app-url";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { usesCodeConfirmation } from "@/lib/auth/confirmation-mode";
 import { rememberPendingConfirmation } from "@/lib/auth/pending-confirmation";
+import { reportOperationalEvent } from "@/lib/observability/events";
 import { createClient } from "@/lib/supabase/server";
 
 const emailSchema = z
@@ -48,10 +50,7 @@ export async function resendConfirmation(
       },
     });
 
-    if (
-      error?.code === "over_email_send_rate_limit" ||
-      error?.code === "over_request_rate_limit"
-    ) {
+    if (isAuthRateLimitError(error)) {
       return {
         status: "error",
         message: "Too many requests. Please wait before trying again.",
@@ -66,7 +65,7 @@ export async function resendConfirmation(
       return {
         status: "error",
         message:
-          "This Supabase project's default email service can only send to organization-member addresses. Use one of those addresses for testing, or configure custom SMTP for student emails.",
+          "We couldn't send a confirmation email. Please try again later or contact support.",
       };
     }
 
@@ -97,7 +96,8 @@ export async function resendConfirmation(
     }
 
     if (error) {
-      console.error("Supabase confirmation resend failed", {
+      reportOperationalEvent("email_request_failed", {
+        operation: "resend",
         code: error.code,
         status: error.status,
       });

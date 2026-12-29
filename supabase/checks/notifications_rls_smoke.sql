@@ -50,7 +50,7 @@ declare v_actor uuid;
 begin
   select id into strict v_actor from pg_temp.step12_subjects where label = p_actor;
   perform set_config('request.jwt.claim.sub', v_actor::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_actor, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_actor, 'role', 'authenticated', 'aal', case when p_actor in ('admin','admin_two') then 'aal2' else 'aal1' end)::text, true);
   execute 'set local role authenticated';
   begin
     execute p_statement;
@@ -481,6 +481,11 @@ select pg_temp.step12_assert('context deletion preserves notification history wi
                   and (listing_id is not null or conversation_id is not null or reservation_id is not null or meetup_id is not null)));
 delete from storage.objects where owner_id in (select id::text from pg_temp.step12_subjects);
 delete from public.verifications where user_id in (select id from pg_temp.step12_subjects);
+update auth.users set encrypted_password = crypt(gen_random_uuid()::text, gen_salt('bf'))
+where id = (select id from pg_temp.step12_subjects where label = 'seller');
+select pg_temp.step12_assert('a password change notifies the affected account',
+  (select count(*) = 1 from public.notifications where type = 'account_security'
+   and user_id = (select id from pg_temp.step12_subjects where label = 'seller')));
 delete from public.notifications where user_id in (select id from pg_temp.step12_subjects);
 delete from auth.users where id in (select id from pg_temp.step12_subjects);
 delete from public.categories where id = (select id from pg_temp.step12_resources where label = 'category');

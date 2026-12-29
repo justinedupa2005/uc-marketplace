@@ -227,8 +227,10 @@ test("refused recovery codes give one answer, no grant, and never use a code wit
       assert.match((await enterCode()).message, /invalid or expired/);
       assert.equal(fixture.calls.some(([name]) => name === "set"), false);
     }
-    installFixture({ exchangeError: { code: "over_request_rate_limit", status: 429 } });
-    assert.match((await enterCode()).message, /Too many attempts/);
+    for (const exchangeError of [{ code: "over_request_rate_limit" }, { status: 429 }]) {
+      installFixture({ exchangeError });
+      assert.match((await enterCode()).message, /Too many attempts/);
+    }
     for (const patch of [{ exchangeError: { status: 500 } }, { exchangeThrows: true }]) {
       installFixture(patch);
       assert.match((await enterCode()).message, /Unable to reach/);

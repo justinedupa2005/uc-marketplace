@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import { FormNotification } from "@/components/form-notification";
 import { NavigationLink } from "@/components/navigation-blocker";
+import { logoutEverywhere } from "@/features/auth/actions";
 import { LogoutButton } from "@/features/profiles/components/logout-button";
 import { ProfileAvatar } from "@/features/profiles/components/profile-avatar";
 import { formatProfileJoined } from "@/features/profiles/rules";
@@ -100,6 +101,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </NavigationLink>
         ))}
         <LogoutButton />
+        <form action={logoutEverywhere} className="border-t border-[#c4c5d5] px-6 py-4">
+          <button className="min-h-11 font-semibold text-[#ba1a1a] underline" type="submit">Sign out on all devices</button>
+          <p className="text-sm text-[#444653]">This includes this device. Other sessions may remain active until their access tokens expire.</p>
+        </form>
       </nav>
     </ProfileShell>
   );

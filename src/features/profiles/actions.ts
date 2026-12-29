@@ -9,7 +9,7 @@ import { hasMatchingListingImageSignature } from "@/features/listings/validation
 import { canEditProfileIdentity, canEditProfileYear, getAvatarFileError, isOwnedAvatarPath } from "@/features/profiles/rules";
 import type { ProfileActionState } from "@/features/profiles/types";
 import { changePasswordSchema, getProfileFieldErrors, profileDetailsSchema } from "@/features/profiles/validation";
-import { isUploadLimitError, UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
+import { isAuthRateLimitError, isUploadLimitError, UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
 import { CAPTCHA_MESSAGE, getCaptchaOptions } from "@/lib/auth/captcha";
 import { parseAuthorizationProfile, requireActiveProfile, requireAuthenticatedProfile } from "@/lib/auth/authorization";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
@@ -166,16 +166,18 @@ export async function changePassword(_previous: ProfileActionState, formData: Fo
     if (confirmed.error || confirmed.data.user?.id !== user.id) {
       if (confirmed.data.session) await verifier.auth.signOut({ scope: "local" });
       if (confirmed.error?.code === "captcha_failed") return failure(CAPTCHA_MESSAGE);
-      return failure(confirmed.error?.code === "over_request_rate_limit" ? "Too many attempts. Please wait and try again." : "Your current password could not be confirmed. Check it and try again.", { currentPassword: ["Enter your current password."] });
+      if (isAuthRateLimitError(confirmed.error)) return failure("Too many attempts. Please wait and try again.");
+      return failure("Your current password could not be confirmed. Check it and try again.", { currentPassword: ["Enter your current password."] });
     }
     const signedOut = await verifier.auth.signOut({ scope: "local" });
-    if (signedOut.error) console.warn("Password confirmation session cleanup failed", { code: signedOut.error.code });
+    if (signedOut.error) reportOperationalEvent("auth_request_failed", { operation: "logout", route: "profile", code: signedOut.error.code, status: signedOut.error.status });
     const { error } = await supabase.auth.updateUser({
       password: parsed.data.password,
       current_password: parsed.data.currentPassword,
       ...(parsed.data.nonce ? { nonce: parsed.data.nonce } : {}),
     });
     if (error) {
+      if (isAuthRateLimitError(error)) return failure("Too many attempts. Please wait and try again.");
       switch (error.code) {
         case "reauthentication_needed":
         case "reauthentication_not_valid":
@@ -187,7 +189,6 @@ export async function changePassword(_previous: ProfileActionState, formData: Fo
           return failure("Your current password is incorrect.", { currentPassword: ["Check your current password."] });
         case "same_password": return failure("Choose a password that is different from your current password.");
         case "weak_password": return failure("Choose a stronger password that meets every requirement.");
-        case "over_request_rate_limit": return failure("Too many attempts. Please wait and try again.");
         case "session_not_found":
         case "session_expired":
         case "refresh_token_not_found": return failure("Your session has expired. Please log in again.");
@@ -206,7 +207,7 @@ export async function requestPasswordReauthentication(): Promise<ProfileActionSt
   try {
     const { supabase } = await requireAuthenticatedProfile("/profile/change-password");
     const { error } = await supabase.auth.reauthenticate();
-    if (error) return failure(error.code === "over_request_rate_limit" ? "Please wait before requesting another code." : "Unable to send a verification code. Please try again, or log out and log in again.");
+    if (error) return failure(isAuthRateLimitError(error) ? "Please wait before requesting another code." : "Unable to send a verification code. Please try again, or log out and log in again.");
     return { status: "success", message: "Check your account email for the verification code.", requiresReauthentication: true };
   } catch (error) {
     unstable_rethrow(error);
