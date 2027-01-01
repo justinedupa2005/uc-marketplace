@@ -166,7 +166,14 @@ async function main() {
         checks += 1;
         for (const route of ["/admin", "/admin/users", "/admin/listings", "/admin/reports"]) await visit(page, route, "/marketplace");
       } else {
-        for (const route of ["/marketplace", "/sell", "/messages", "/reservations", "/admin"]) await visit(page, route, destination);
+        if (role === "pending") {
+          await visit(page, "/marketplace");
+          await expect(page.getByRole("link", { name: "Verification pending" })).toBeVisible();
+          await visit(page, `/listing/${fixtureId}`);
+          await expect(page.getByText(/Verification pending. Check your status/)).toBeVisible();
+          await expect(page.getByRole("button", { name: /favorite|message seller|reserve/i })).toHaveCount(0);
+        } else await visit(page, "/marketplace", destination);
+        for (const route of ["/sell", "/favorites", "/messages", "/reservations", "/admin"]) await visit(page, route, destination);
       }
       if (role === "seller") {
         phase = "synthetic private 5 MiB uploads and listing edit";
