@@ -77,9 +77,9 @@ export function ProductCard({
         </div>
       </div>
 
-      <div className="flex min-h-28 flex-col gap-1 p-4">
+      <div className="flex min-h-28 flex-col gap-1 p-3 sm:p-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <h3 className="line-clamp-2 min-h-10 text-base font-semibold leading-5 text-[#121c2a]">
+          <h3 className="line-clamp-2 min-h-12 min-w-0 text-base font-semibold leading-6 lg:text-lg text-[#121c2a]">
             <Link
               href={listingHref}
               className="rounded-sm hover:text-[#0038a8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
@@ -106,8 +106,8 @@ export function ProductCard({
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-1 pt-2">
-          <p className="whitespace-nowrap text-lg font-bold leading-7 text-[#002576]">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">
+          <p className="text-base sm:text-lg font-bold leading-7 text-[#002576]">
             {product.price}
           </p>
           <ListingStatusBadge status={product.statusValue} />

@@ -3,7 +3,7 @@ import { MarketplaceSkeleton } from "@/features/listings/components/marketplace-
 export default function MarketplaceLoading() {
   return (
     <main
-      className="mx-auto min-h-screen w-full max-w-[1200px] bg-[#f9f9ff] px-6 py-4 pb-24 text-[#121c2a] md:pb-10"
+      className="mx-auto min-h-screen w-full max-w-7xl bg-[#f9f9ff] px-6 py-4 pb-24 text-[#121c2a] md:pb-10"
       aria-busy="true"
       aria-label="Loading marketplace listings"
     >
@@ -21,7 +21,7 @@ export default function MarketplaceLoading() {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="hidden h-80 animate-pulse rounded-xl border border-[#d9dbe5] bg-white lg:block" />
         <section aria-hidden="true">
           <div className="mb-4 flex items-center justify-between">

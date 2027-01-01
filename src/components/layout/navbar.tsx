@@ -27,7 +27,7 @@ export function Navbar({ notificationBell }: { notificationBell: ReactNode }) {
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-[#e1e2ea] bg-[#f9f9ff]/95 shadow-[0_1px_1px_rgba(0,0,0,0.05)] backdrop-blur">
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-6">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-6">
         <Button
           variant="icon"
           aria-label="Open navigation menu"

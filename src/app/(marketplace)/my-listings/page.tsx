@@ -46,7 +46,7 @@ export default async function MyListingsPage({ searchParams }: {
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#f9f9ff] px-5 pb-28 pt-10 text-[#121c2a] sm:px-6 md:pb-12">
-      <section className="mx-auto w-full max-w-[1200px]">
+      <section className="mx-auto w-full max-w-7xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-[-0.02em] text-[#002576]">My Items</h1>
@@ -83,7 +83,7 @@ export default async function MyListingsPage({ searchParams }: {
             <Link href="/my-listings" className="mt-5 inline-flex min-h-11 items-center rounded-md border border-[#0038a8] px-5 text-sm font-semibold text-[#0038a8] hover:bg-[#e9effb]">Try Again</Link>
           </div>
         ) : visibleProducts.length > 0 ? (
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-8 product-grid [--card-width:18rem]">
             {visibleProducts.map((product) => (
               <ProductCard
                 key={product.id}

@@ -86,7 +86,7 @@ export default function LandingPage() {
                 <span className="block text-xs font-semibold leading-4 text-[#121c2a]">
                   In person
                 </span>
-                <span className="block text-[11px] leading-4 text-[#444653]">
+                <span className="block text-xs leading-4 text-[#444653]">
                   Inspect items before paying
                 </span>
               </span>

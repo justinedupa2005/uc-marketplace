@@ -122,7 +122,7 @@ export function SellImagesSection({
                 />
               </div>
               {index === 0 && (
-                <span className="absolute bottom-2 left-2 rounded-full bg-[#002576] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                <span className="absolute bottom-2 left-2 rounded-full bg-[#002576] px-2.5 py-1 text-xs font-bold text-white shadow-sm">
                   Cover
                 </span>
               )}

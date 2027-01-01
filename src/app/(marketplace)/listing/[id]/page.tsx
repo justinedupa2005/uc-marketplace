@@ -92,7 +92,7 @@ export default async function ListingDetailsPage({
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#f9f9ff] px-5 pb-28 pt-6 text-[#121c2a] sm:px-6 md:pb-12 md:pt-10">
-      <article className="mx-auto w-full max-w-[1100px]">
+      <article className="mx-auto w-full max-w-5xl">
         {(wasCreated || wasUpdated) && (
           <div className="mb-4">
             <FormNotification variant="success">

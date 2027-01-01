@@ -3,7 +3,7 @@ import { MarketplaceSkeleton } from "@/features/listings/components/marketplace-
 export default function PublicProfileLoading() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#f9f9ff] px-5 pb-28 pt-8 sm:px-6 md:pb-12">
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="mx-auto w-full max-w-7xl">
         <section aria-label="Loading student profile" aria-busy="true" aria-live="polite">
           <span className="sr-only">Loading student profile.</span>
           <div aria-hidden="true" className="mb-6 h-11 w-40 animate-pulse rounded-md bg-[#e1e2ea]" />

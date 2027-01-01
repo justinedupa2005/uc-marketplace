@@ -26,10 +26,10 @@ export function FilterBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-2">
       <div>
-        <h2 className="text-lg font-semibold leading-7 text-[#121c2a]">
+        <h2 className="text-xl font-bold leading-8 lg:text-2xl text-[#121c2a]">
           Marketplace Listings
         </h2>
-        <p className="text-xs text-[#5b6070]" aria-live="polite">
+        <p className="text-sm text-[#444653]" aria-live="polite">
           {totalCount.toLocaleString("en-PH")} {totalCount === 1 ? "listing" : "listings"} found
         </p>
       </div>
