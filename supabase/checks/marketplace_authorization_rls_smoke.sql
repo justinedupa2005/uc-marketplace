@@ -462,10 +462,25 @@ from public.verifications;
 
 insert into pg_temp.authz_results
 select
-  'pending student cannot browse marketplace',
-  count(*) = 0,
+  'pending student sees only eligible marketplace items and photos',
+  count(*) filter (where id = (select id from pg_temp.authz_resources where label = 'a_available')) = 1
+  and bool_and(status in ('available','reserved'))
+  and count(*) filter (where id in (select id from pg_temp.authz_resources where label in ('disabled_listing','suspended_listing'))) = 0
+  and exists (select 1 from public.categories where is_active)
+  and exists (select 1 from public.listing_images where listing_id = (select id from pg_temp.authz_resources where label = 'a_available')),
   'visible listings: ' || count(*)::text
 from public.listings;
+
+insert into pg_temp.authz_results
+select 'pending reader only gets photos attached to visible listings',
+  -- The admin_target fixture matches LIKE 'a_%' but its photo uses verified_b's folder.
+  -- Only the correctly owned available photo should pass the storage path check.
+  count(*) = 1 and bool_and(name = (
+    select storage_path from public.listing_images
+    where id = (select id from pg_temp.authz_resources where label = 'a_available_image')
+  )),
+  'visible photos: ' || count(*)::text
+from storage.objects where bucket_id = 'listing-images';
 
 select pg_temp.expect_denied(
   'pending student cannot create listing',

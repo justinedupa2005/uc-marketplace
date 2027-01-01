@@ -18,7 +18,7 @@ import type {
   OwnedListingForEdit,
 } from "@/features/listings/types";
 import { getAvatarUrl } from "@/features/profiles/server/avatar-url";
-import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
+import { requireListingReader, requireVerifiedActiveStudent } from "@/lib/auth/authorization";
 
 type ListingDetailsRow = ListingCardRow & {
   description: string;
@@ -69,7 +69,7 @@ export type OwnedListingForEditResult =
 export async function getListingDetails(
   listingId: string,
 ): Promise<ListingDetailsResult> {
-  const { supabase, user } = await requireVerifiedActiveStudent(
+  const { supabase, user, readOnly } = await requireListingReader(
     `/listing/${listingId}`,
   );
   const { data, error } = await supabase
@@ -90,15 +90,16 @@ export async function getListingDetails(
   if (!data) return { listing: null, error: "not_found" };
 
   const listing = data as unknown as ListingDetailsRow;
-  const isOwner = listing.seller_id === user.id;
+  const isOwner = !readOnly && listing.seller_id === user.id;
   const reservationQuery = supabase
     .from("reservations")
     .select("id, buyer_id, status, created_at")
     .eq("listing_id", listingId)
     .in("status", ["pending", "accepted"])
     .order("created_at", { ascending: false });
+  const empty = { data: null, error: null };
   const [sellerResult, favoriteResult, reservationResult, conversationResult] =
-    await Promise.all([
+    readOnly ? [empty, empty, empty, empty] : await Promise.all([
       supabase
         .from("marketplace_profiles")
         .select("id, full_name, course, year_level, avatar_path, verification_status")
@@ -125,7 +126,7 @@ export async function getListingDetails(
 
   if (
     sellerResult.error ||
-    (!sellerResult.data && listing.status !== "sold") ||
+    (!readOnly && !sellerResult.data && listing.status !== "sold") ||
     favoriteResult.error ||
     reservationResult.error ||
     conversationResult.error

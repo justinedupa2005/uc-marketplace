@@ -37,6 +37,11 @@ test("separate real sessions enforce admin, verification, suspension, and logout
       if (["SUSPENDED", "PENDING", "REJECTED"].includes(account.role)) {
         for (const route of ["/marketplace", "/sell", "/favorites", "/messages", "/reservations", "/my-listings"]) {
           await page.goto(route);
+          if (account.role === "PENDING" && route === "/marketplace") {
+            await expect(page.getByRole("link", { name: "Verification pending" })).toBeVisible();
+            await expect(page.getByRole("button", { name: /favorite/i })).toHaveCount(0);
+            continue;
+          }
           await expect(page).toHaveURL(new RegExp(`${expectedDestination}(?:\\?|$)`));
           await expect(page.getByRole("button", { name: /Publish Listing|Send Request|Mark Sold/ })).toHaveCount(0);
         }
@@ -643,11 +648,15 @@ test("isolated verification, buyer/seller transaction, persistence, privacy, and
       await avatarFile.setInputFiles(qaImage);
       await expect(seller.page.getByText("New photo preview", { exact: true })).toBeVisible();
       await seller.page.getByRole("button", { name: /^(Save Photo|Replace Photo)$/ }).click();
-      await expect(seller.page.getByRole("button", { name: "Remove Profile Photo", exact: true })).toBeVisible();
+      // The upload also refreshes the profile layout before the controls change.
+      await expect(seller.page.getByRole("button", { name: "Remove Profile Photo", exact: true })).toBeVisible({ timeout: 30_000 });
       await seller.page.reload();
       await expect(seller.page.getByRole("button", { name: "Remove Profile Photo", exact: true })).toBeVisible();
       const profile = await seller.api.from("profiles").select("avatar_path,student_id_number").eq("id", seller.account.id).single();
       expect(profile.data?.avatar_path).toMatch(new RegExp(`^${seller.account.id}/`));
+      const avatar = await seller.api.storage.from("avatars").download(profile.data!.avatar_path!);
+      expect(avatar.error).toBeNull();
+      expect(Buffer.from(await avatar.data!.arrayBuffer()).equals(qaImage.buffer)).toBe(true);
       await buyer.page.goto(`/users/${seller.account.id}`);
       const publicHTML = await buyer.page.content();
       expect(publicHTML).not.toContain(seller.account.email);
@@ -699,6 +708,8 @@ test("isolated verification, buyer/seller transaction, persistence, privacy, and
       const listing = await admin.api.from("listings").select("status").eq("id", listingId).single();
       expect(listing.data?.status).toBe("removed");
       await seller.page.goto(`/listing/${listingId}/edit`);
+      // An absent form can also mean the redirect is still in flight.
+      await expect(seller.page.getByText("This listing is removed and is visible only in your listing history.")).toBeVisible();
       await expect(seller.page.getByLabel("Title", { exact: true })).toHaveCount(0);
       await buyer.page.goto(`/marketplace?search=${encodeURIComponent(title)}`);
       await expect(buyer.page.getByRole("link", { name: title, exact: true })).toHaveCount(0);

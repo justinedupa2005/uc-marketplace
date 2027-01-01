@@ -1,3 +1,4 @@
+import { requireListingReader } from "@/lib/auth/authorization";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -66,6 +67,7 @@ export default async function ListingDetailsPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!listingIdSchema.safeParse(id).success) notFound();
 
+  const { readOnly } = await requireListingReader(`/listing/${id}`);
   const result = await getListingDetails(id);
   if (result.error === "not_found") notFound();
   if (result.error) throw new Error("Unable to load listing details.");
@@ -74,7 +76,8 @@ export default async function ListingDetailsPage({
   const wasCreated = query.created === "1" && listing.isOwner;
   const wasUpdated = query.updated === "1" && listing.isOwner;
   const hasMeaningfulUpdate = listing.updatedAt !== listing.createdAt;
-  const listingReturnPath = getListingReturnPath(firstValue(query.from));
+  const from = getListingReturnPath(firstValue(query.from));
+  const listingReturnPath = readOnly && !from?.startsWith("/marketplace") ? null : from;
   const backHref =
     listingReturnPath ?? (listing.isOwner ? "/my-listings" : "/marketplace");
   const backLabel = listingReturnPath?.startsWith("/users/")
@@ -161,6 +164,11 @@ export default async function ListingDetailsPage({
               </p>
             </section>
 
+            {readOnly ? (
+              <Link href="/verification" className="block rounded-lg bg-blue-50 p-4 text-sm text-blue-950 underline">
+                Verification pending. Check your status to see when you can contact sellers.
+              </Link>
+            ) : <>
             <SellerCard seller={listing.seller} />
 
             {listing.isOwner ? (
@@ -184,6 +192,7 @@ export default async function ListingDetailsPage({
                 existingConversationId={listing.existingConversationId}
               />
             )}
+            </>}
           </section>
         </div>
       </article>

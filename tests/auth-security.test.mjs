@@ -96,8 +96,10 @@ test("destination matrix restricts marketplace and admin access while preserving
     const defaultPath = account !== "active" ? "/account-status" : role === "admin" ? "/admin/verifications" : verification !== "verified" ? "/verification" : "/marketplace";
     assert.equal(guards.getAuthorizedDestination(value), defaultPath);
     for (const path of accountPages) assert.equal(guards.getAuthorizedDestination(value, path), path);
-    for (const path of ["/marketplace", "/sell", "/messages", "/reservations", "/users/" + id]) {
-      assert.equal(guards.getAuthorizedDestination(value, path), role === "student" && verification === "verified" && account === "active" ? path : defaultPath);
+    for (const path of ["/marketplace", "/marketplace?q=book", "/listing/" + id, "/listing/" + id + "/edit", "/sell", "/messages", "/reservations", "/users/" + id]) {
+      const browse = path.startsWith("/marketplace") || path === "/listing/" + id;
+      const allowed = verification === "verified" || (verification === "pending" && browse);
+      assert.equal(guards.getAuthorizedDestination(value, path), role === "student" && allowed && account === "active" ? path : defaultPath);
     }
     for (const path of ["/admin", "/admin/verifications", "/admin/users", "/admin/listings", "/admin/reports"]) {
       assert.equal(guards.getAuthorizedDestination(value, path), role === "admin" && account === "active" ? path : defaultPath);

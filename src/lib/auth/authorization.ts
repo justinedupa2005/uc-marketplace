@@ -127,6 +127,11 @@ export function getAuthorizedDestination(
       : "/admin/verifications";
   }
 
+  if (profile.verification_status === "pending" &&
+      (pathname === "/marketplace" || /^\/listing\/[^/]+$/.test(pathname))) {
+    return candidate;
+  }
+
   if (profile.verification_status !== "verified") {
     return candidate &&
       (matchesRouteRoot(pathname, "/profile") ||
@@ -272,6 +277,13 @@ export async function requireActiveStudent(nextPath = "/verification") {
   }
 
   return access;
+}
+
+export async function requireListingReader(nextPath: string) {
+  const access = await requireActiveStudent(nextPath);
+  const status = access.profile.verification_status;
+  if (status !== "verified" && status !== "pending") redirect("/verification");
+  return { ...access, readOnly: status === "pending" };
 }
 
 export async function requireVerifiedActiveStudent(

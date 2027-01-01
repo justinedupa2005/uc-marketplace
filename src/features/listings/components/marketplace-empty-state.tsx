@@ -1,9 +1,11 @@
 import Link from "next/link";
 
 export function MarketplaceEmptyState({
+  readOnly = false,
   search,
   hasFilters,
 }: {
+  readOnly?: boolean;
   search?: string;
   hasFilters: boolean;
 }) {
@@ -15,14 +17,14 @@ export function MarketplaceEmptyState({
           ? `No listings were found for \u201c${search}\u201d. Try another search or adjust your filters.`
           : hasFilters
             ? "No listings match your current filters. Try adjusting or clearing them."
-            : "There are no active marketplace listings yet. You can be the first to list an item."}
+            : readOnly ? "There are no active listings yet." : "There are no active marketplace listings yet. You can be the first to list an item."}
       </p>
-      <Link
+      {(hasFilters || !readOnly) && <Link
         href={hasFilters ? "/marketplace" : "/sell"}
         className="mt-5 inline-flex min-h-11 items-center rounded-md border border-[#0038a8] px-5 text-sm font-semibold text-[#0038a8] hover:bg-[#edf2ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
       >
         {hasFilters ? "Clear All Filters" : "Sell an Item"}
-      </Link>
+      </Link>}
     </div>
   );
 }

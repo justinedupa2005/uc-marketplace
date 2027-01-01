@@ -40,7 +40,7 @@ export default async function EnterResetCodePage() {
             href="/forgot-password"
             className="font-semibold text-[#0038a8] hover:underline"
           >
-            Request another
+            Resend reset code
           </Link>
         </p>
       </section>
