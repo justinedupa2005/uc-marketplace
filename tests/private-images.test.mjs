@@ -99,7 +99,7 @@ function directFixture({ failAt = -1, throwAt = -1, message } = {}) {
 
 test("large listing JPEGs shrink when possible and verification evidence stays original", async () => {
   const fixture = directFixture();
-  const original = image("image/jpeg", 1048600);
+  const original = image("image/jpeg", 524288);
   const canvas = { getContext: () => ({ drawImage() {} }), toBlob: resolve => resolve(image("image/jpeg", 100)) };
   let closed = 0;
   globalThis.createImageBitmap = async () => ({ width: 4000, height: 3000, close() { closed++; } });
@@ -109,7 +109,7 @@ test("large listing JPEGs shrink when possible and verification evidence stays o
       assert.equal(await fixture.api.uploadPrivateImages(bucket, [imagePath], [original]), "uploaded");
       canvas.toBlob = resolve => resolve(null);
     }
-    assert.deepEqual([canvas.width, canvas.height, closed], [1920, 1440, 2]);
+    assert.deepEqual([canvas.width, canvas.height, closed], [1440, 1080, 2]);
     assert.equal(fixture.uploaded[0].file.size, 100);
     assert.equal(fixture.uploaded[1].file, original);
     assert.equal(fixture.uploaded[2].file, original);

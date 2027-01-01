@@ -71,7 +71,7 @@ test("hosting environment accepts the optional security check key only when it i
 test("Vercel config preserves full Next.js server builds and disables automatic Git deploys", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.doesNotThrow(() => assertVercelConfig(config));
-  for (const patch of [{ git: { deploymentEnabled: true } }, { outputDirectory: "out" }, { framework: null }, { installCommand: "npm install" }]) {
+  for (const patch of [{ regions: ["iad1"] }, { regions: ["syd1", "iad1"] }, { git: { deploymentEnabled: true } }, { outputDirectory: "out" }, { framework: null }, { installCommand: "npm install" }]) {
     assert.throws(() => assertVercelConfig({ ...config, ...patch }));
   }
 });

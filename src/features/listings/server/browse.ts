@@ -5,9 +5,8 @@ import {
   MARKETPLACE_PAGE_SIZE,
 } from "@/features/listings/search-params";
 import {
-  getFavoriteListingIds,
+  getMarketplaceCards,
   listingCardSelection,
-  mapListingCards,
   type ListingCardRow,
 } from "@/features/listings/server/card-mapper";
 import type {
@@ -128,13 +127,8 @@ export async function getMarketplaceListings(
   }
 
   const listings = (data ?? []) as unknown as ListingCardRow[];
-  const favorites = readOnly ? { ids: new Set<string>(), hasError: false } : await getFavoriteListingIds(
-    supabase,
-    user.id,
-    listings.map((listing) => listing.id),
-  );
-
-  if (favorites.hasError) {
+  const products = await getMarketplaceCards(supabase, listings, user.id, readOnly);
+  if (!products) {
     console.warn("Unable to load marketplace favorites");
     return {
       products: [],
@@ -146,7 +140,7 @@ export async function getMarketplaceListings(
   }
 
   return {
-    products: await mapListingCards(supabase, listings, favorites.ids, user.id),
+    products,
     totalCount: count ?? 0,
     page,
     pageSize: MARKETPLACE_PAGE_SIZE,

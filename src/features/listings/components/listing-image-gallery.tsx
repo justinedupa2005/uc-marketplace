@@ -61,6 +61,8 @@ export function ListingImageGallery({
                 <Image
                   src={image.src}
                   alt=""
+                  fetchPriority="low"
+                  decoding="async"
                   fill
                   unoptimized
                   sizes="(max-width: 639px) 25vw, 130px"

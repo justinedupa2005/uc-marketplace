@@ -59,7 +59,7 @@ export function toListingStatus(value: string): ListingStatus {
   return isListingStatus(value) ? value : "draft";
 }
 
-export async function getFavoriteListingIds(
+async function getFavoriteListingIds(
   supabase: AppSupabaseClient,
   userId: string,
   listingIds: string[],
@@ -111,6 +111,22 @@ function toMarketplaceProduct(
     isFavorited: favoriteIds.has(listing.id),
     isOwner: listing.seller_id === currentUserId,
   };
+}
+
+export async function getMarketplaceCards(
+  supabase: AppSupabaseClient,
+  listings: ListingCardRow[],
+  userId: string,
+  readOnly = false,
+) {
+  const [products, favorites] = await Promise.all([
+    mapListingCards(supabase, listings, new Set<string>(), userId),
+    readOnly ? null : getFavoriteListingIds(supabase, userId, listings.map(({ id }) => id)),
+  ]);
+  if (!favorites) return products;
+  if (favorites.hasError) return null;
+  for (const product of products) product.isFavorited = favorites.ids.has(product.id);
+  return products;
 }
 
 export async function mapListingCards(
