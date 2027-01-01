@@ -433,7 +433,7 @@ export function ConversationThread({
                         isMine ? "text-right" : "text-left"
                       }`}
                     >
-                      <p className="mb-1 px-1 text-[11px] font-semibold text-[#5b6070]">
+                      <p className="mb-1 px-1 text-xs font-semibold text-[#5b6070]">
                         {isMine ? "You" : otherStudentName}
                       </p>
                       <div
@@ -447,7 +447,7 @@ export function ConversationThread({
                           {message.body}
                         </p>
                         <div
-                          className={`mt-1.5 flex items-center gap-2 text-[11px] ${
+                          className={`mt-1.5 flex items-center gap-2 text-xs ${
                             isMine
                               ? "justify-end text-white/75"
                               : "text-[#5b6070]"

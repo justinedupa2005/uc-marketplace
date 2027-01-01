@@ -784,7 +784,7 @@ test("marketplace filters remain visible on desktop and keyboard-disclosable on 
     } finally {
       await staticContext.close();
     }
-    for (const width of [375, 390, 430, 1280, 1440, 1920]) {
+    for (const width of [375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/marketplace");
       const form = page.getByRole("form", { name: "Marketplace filters", exact: true, includeHidden: true });
@@ -794,6 +794,9 @@ test("marketplace filters remain visible on desktop and keyboard-disclosable on 
       const toggle = page.locator("button[aria-controls][aria-expanded]").filter({ hasText: /^Filters/ });
       await expect(form).toHaveCount(1);
       if (width >= 768) {
+        const categories = page.getByRole("navigation", { name: "Marketplace categories" });
+        expect(await categories.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        if (width === 1920) expect((await page.locator("main").boundingBox())!.width).toBeGreaterThan(1600);
         await expect(toggle).not.toBeVisible();
         for (const control of [condition, minimum, maximum]) await expect(control).toBeVisible();
       } else {

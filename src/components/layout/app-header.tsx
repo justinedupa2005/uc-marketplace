@@ -34,7 +34,7 @@ export function AppHeader(props: AppHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-[#c4c5d5] bg-white">
-      <div className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between px-6">
+      <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between px-6">
         <div className="flex min-w-0 items-center gap-2">
           {isBack ? (
             <>

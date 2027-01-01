@@ -75,7 +75,7 @@ export default async function MarketplacePage({
 
   return (
     <div className="min-h-screen bg-[#f9f9ff] text-[#121c2a]">
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-5 py-4 pb-24 sm:px-6 md:pb-10">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-4 pb-24 sm:px-6 md:pb-10">
         <h1 className="sr-only">UC Marketplace listings</h1>
 
         {readOnly && (
@@ -103,7 +103,7 @@ export default async function MarketplacePage({
           priceRangeError={parsed.priceRangeError}
         />
 
-        <div className="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid items-start gap-6 md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
           <MarketplaceFilters
             values={values}
             categories={categoryResult.categories}
@@ -143,7 +143,7 @@ export default async function MarketplacePage({
                 aria-label="Marketplace search results"
                 className="mt-3"
               >
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                <div className="product-grid">
                   {result.products.map((product) => (
                     <ProductCard
                       showFavorite={!readOnly}

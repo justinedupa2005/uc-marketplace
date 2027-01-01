@@ -72,7 +72,7 @@ export default async function PublicProfilePage({
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#f9f9ff] px-5 pb-28 pt-8 text-[#121c2a] sm:px-6 md:pb-12">
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="mx-auto w-full max-w-7xl">
         <Link
           href="/marketplace"
           className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-[#0038a8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
@@ -148,7 +148,7 @@ export default async function PublicProfilePage({
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                  <div className="product-grid">
                     {result.listings.map((product) => (
                       <ProductCard key={product.id} product={product} returnTo={currentHref} />
                     ))}

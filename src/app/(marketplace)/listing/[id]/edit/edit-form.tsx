@@ -264,7 +264,7 @@ export function EditListingForm({
             <li key={image.key} className="overflow-hidden rounded-lg border border-[#c4c5d5] bg-[#eff3ff]">
               <div className="relative aspect-square">
                 <Image src={image.previewUrl} alt={image.alt} fill unoptimized sizes="(max-width: 639px) 50vw, 220px" className="object-cover" />
-                {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#002576] px-2 py-1 text-[11px] font-bold text-white">Cover</span>}
+                {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#002576] px-2 py-1 text-xs font-bold text-white">Cover</span>}
               </div>
               <div className="grid grid-cols-3 gap-1 p-2">
                 <button type="button" disabled={pending || index === 0} onClick={() => moveImage(index, -1)} aria-label={`Move image ${index + 1} left`} className="min-h-9 rounded bg-white text-sm font-semibold disabled:opacity-40">←</button>

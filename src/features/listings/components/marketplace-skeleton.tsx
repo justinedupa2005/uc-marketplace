@@ -1,7 +1,7 @@
 export function MarketplaceSkeleton({
   cardCount = 8,
   label = "Loading marketplace listings",
-  gridClassName = "grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4",
+  gridClassName = "product-grid",
 }: {
   cardCount?: number;
   label?: string;
