@@ -49,8 +49,8 @@ try {
     if (credential.role === "pending") assert.equal(profile.data.verification_status, "pending");
     const listings = await client.from("listings").select("id");
     assert.ok(!listings.error);
-    if (["pending", "suspended"].includes(credential.role)) assert.equal(listings.data.length, 0);
-    if (["seller", "buyer"].includes(credential.role)) assert.ok(listings.data.length >= 2);
+    if (credential.role === "suspended") assert.equal(listings.data.length, 0);
+    if (["seller", "buyer", "pending"].includes(credential.role)) assert.ok(listings.data.length >= 2);
     clients[credential.role] = client;
   }
   const pendingDocument = await clients.pending.from("verifications").select("document_path").eq("status", "pending").single();

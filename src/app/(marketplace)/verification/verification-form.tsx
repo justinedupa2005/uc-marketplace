@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
@@ -42,6 +42,8 @@ export function VerificationForm() {
     verifyAction,
     initialState,
   );
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -53,14 +55,14 @@ export function VerificationForm() {
     };
   }, [previewUrl]);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0] ?? null;
+  function chooseFile(field: HTMLInputElement) {
+    const file = field.files?.length === 1 ? field.files[0] : null;
 
     if (!file || !isSupportedSchoolIdImage(file)) {
-      event.currentTarget.value = "";
+      field.value = "";
       setSelectedFile(null);
       setPreviewUrl(null);
-      setFileError("Choose a JPEG, PNG, or WebP image no larger than 5 MB.");
+      setFileError("Choose a single JPEG, PNG, or WebP image no larger than 5 MB.");
       return;
     }
 
@@ -85,7 +87,8 @@ export function VerificationForm() {
           accept="image/jpeg,image/png,image/webp"
           required
           disabled={pending}
-          onChange={chooseFile}
+          ref={input}
+          onChange={(event) => chooseFile(event.currentTarget)}
           aria-label="School ID image"
           aria-invalid={Boolean(fileError)}
           aria-describedby={fileError ? "school-id-error" : undefined}
@@ -93,11 +96,27 @@ export function VerificationForm() {
         />
         <label
           htmlFor="school-id-image"
-          className="mt-5 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#b7c5df] bg-[#f9faff] px-5 text-center transition hover:border-[#0038a8] hover:bg-[#e6eeff] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0038a8]"
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = pending ? "none" : "copy";
+            setDragging(!pending);
+          }}
+          onDragLeave={(event) => {
+            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            if (pending || !input.current) return;
+            input.current.files = event.dataTransfer.files;
+            chooseFile(input.current);
+          }}
+          data-dragging={dragging}
+          className="data-[dragging=true]:border-[#0038a8] data-[dragging=true]:bg-[#e6eeff] mt-5 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#b7c5df] bg-[#f9faff] px-5 text-center transition hover:border-[#0038a8] hover:bg-[#e6eeff] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0038a8]"
         >
           <Image src="/assets/app/upload-camera.svg" alt="" width={36} height={34} />
           <span className="mt-3 text-sm font-semibold text-[#002576]">
-            {selectedFile ? "Change image" : "Choose image"}
+            {dragging ? "Drop image here" : selectedFile ? "Change image or drop a replacement" : "Choose image or drag and drop it here"}
           </span>
           <span className="mt-1 max-w-full truncate text-xs text-[#5b6070]">
             {selectedFile?.name ?? "No file selected"}

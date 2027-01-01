@@ -15,7 +15,7 @@ import type {
   MarketplaceCategory,
   MarketplaceProduct,
 } from "@/features/listings/types";
-import { requireVerifiedActiveStudent } from "@/lib/auth/authorization";
+import { requireListingReader } from "@/lib/auth/authorization";
 import { loadPage } from "@/lib/supabase/page-range";
 import { truncateText } from "@/lib/text.mjs";
 
@@ -39,7 +39,7 @@ export async function getMarketplaceCategories(): Promise<{
   categories: MarketplaceCategory[];
   error: boolean;
 }> {
-  const { supabase } = await requireVerifiedActiveStudent("/marketplace");
+  const { supabase } = await requireListingReader("/marketplace");
   const { data, error } = await supabase
     .from("categories")
     .select("id, name, slug")
@@ -70,7 +70,7 @@ function escapeLikePattern(value: string) {
 export async function getMarketplaceListings(
   options: MarketplaceBrowseOptions = {},
 ): Promise<MarketplaceListingsResult> {
-  const { supabase, user } = await requireVerifiedActiveStudent("/marketplace");
+  const { supabase, user, readOnly } = await requireListingReader("/marketplace");
   const search = truncateText(options.search?.trim() ?? "", 80);
   const requestedPage = Number.isSafeInteger(options.page) ? options.page! : 1;
   const page = Math.min(
@@ -128,7 +128,7 @@ export async function getMarketplaceListings(
   }
 
   const listings = (data ?? []) as unknown as ListingCardRow[];
-  const favorites = await getFavoriteListingIds(
+  const favorites = readOnly ? { ids: new Set<string>(), hasError: false } : await getFavoriteListingIds(
     supabase,
     user.id,
     listings.map((listing) => listing.id),

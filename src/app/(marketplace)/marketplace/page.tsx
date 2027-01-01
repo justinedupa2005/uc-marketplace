@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { requireListingReader } from "@/lib/auth/authorization";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -30,6 +32,7 @@ export default async function MarketplacePage({
 }: {
   searchParams: Promise<MarketplaceSearchParamsInput>;
 }) {
+  const { readOnly } = await requireListingReader("/marketplace");
   const parsed = parseMarketplaceSearchParams(await searchParams);
   const categoryResult = await getMarketplaceCategories();
   const selectedCategory = categoryResult.categories.find(
@@ -75,6 +78,12 @@ export default async function MarketplacePage({
       <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-5 py-4 pb-24 sm:px-6 md:pb-10">
         <h1 className="sr-only">UC Marketplace listings</h1>
 
+        {readOnly && (
+          <div className="rounded-lg bg-blue-50 p-4 text-sm text-blue-950">
+            <Link href="/verification" className="font-semibold underline">Verification pending</Link>
+            {" "}· Browse items now. Buying, selling and messaging unlock after approval.
+          </div>
+        )}
         <SearchBar values={values} />
         <CategoryFilter categories={categoryResult.categories} values={values} />
 
@@ -125,6 +134,7 @@ export default async function MarketplacePage({
               </section>
             ) : result.products.length === 0 ? (
               <MarketplaceEmptyState
+                readOnly={readOnly}
                 search={values.search}
                 hasFilters={hasFilters}
               />
@@ -136,6 +146,7 @@ export default async function MarketplacePage({
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                   {result.products.map((product) => (
                     <ProductCard
+                      showFavorite={!readOnly}
                       key={product.id}
                       product={product}
                       returnTo={marketplaceHref}

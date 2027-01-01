@@ -152,8 +152,9 @@ export default async function VerificationPage() {
               <StatusPanel
                 tone="blue"
                 title="Verification pending"
-                message="Your student verification has been submitted. Our administrators are reviewing your information. Marketplace access will be available after approval."
+                message="You can browse items while we review your school ID. Buying, selling and messaging unlock after approval."
               >
+                <Link href="/marketplace" className="mt-4 inline-flex min-h-11 items-center rounded-md bg-[#0038a8] px-5 font-semibold text-white hover:bg-[#002576]">Browse items</Link>
                 {submittedAt && (
                   <p className="mt-4 text-sm font-semibold">Submitted: {submittedAt}</p>
                 )}

@@ -78,7 +78,7 @@ test("staging API pins HTTPS target, rejects redirects, bounds time and withhold
 });
 test("staging migration plan detects edits, unknown history and out-of-order changes", async () => {
   const migrations = await loadMigrations();
-  assert.equal(migrations.length, 27);
+  assert.equal(migrations.length, 28);
   assert.equal(planMigrations(migrations, []).length, migrations.length);
   const first = { version: migrations[0].version, checksum: migrations[0].checksum };
   assert.equal(planMigrations(migrations, [first]).length, migrations.length - 1);

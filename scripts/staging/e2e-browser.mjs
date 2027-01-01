@@ -112,6 +112,11 @@ export async function runHostedBrowsers(context, bypassSecret, evidence, phase, 
     for (const [session, destination] of [[pending, "/verification"], [suspended, "/account-status"]]) {
       for (const route of ["/marketplace", "/sell", "/messages", "/reservations", "/admin"]) {
         await session.page.goto(route);
+        if (session === pending && route === "/marketplace") {
+          await expectChecked(expect(session.page.getByRole("link", { name: "Verification pending" })).toBeVisible());
+          await expectChecked(expect(session.page.getByRole("button", { name: /favorite/i })).toHaveCount(0));
+          continue;
+        }
         await expectChecked(expect(session.page).toHaveURL(new RegExp(`${destination}$`)));
       }
     }
