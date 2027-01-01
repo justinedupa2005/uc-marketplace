@@ -67,7 +67,7 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree@8.68.0": {
-      "minimatch": "11.0.18"
+      "minimatch": "11.0.33"
     }
   },
   "devDependencies": {
