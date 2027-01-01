@@ -29,7 +29,7 @@ export function FilterBar({
         <h2 className="text-xl font-bold leading-8 lg:text-2xl text-[#121c2a]">
           Marketplace Listings
         </h2>
-        <p className="text-sm text-[#444653]" aria-live="polite">
+        <p className="text-sm text-[#5b6070]" aria-live="polite">
           {totalCount.toLocaleString("en-PH")} {totalCount === 1 ? "listing" : "listings"} found
         </p>
       </div>
