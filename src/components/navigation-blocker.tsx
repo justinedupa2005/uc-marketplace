@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import {
   createContext,
   useCallback,
@@ -55,7 +55,13 @@ export function useNavigationBlocker() {
   return blocker;
 }
 
+function NavigationProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <span aria-hidden="true" className="navigation-progress" /> : null;
+}
+
 export function NavigationLink({
+  children,
   onNavigate,
   ...props
 }: ComponentProps<typeof Link>) {
@@ -71,6 +77,9 @@ export function NavigationLink({
         }
         onNavigate?.(event);
       }}
-    />
+    >
+      {children}
+      <NavigationProgress />
+    </Link>
   );
 }

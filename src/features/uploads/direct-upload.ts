@@ -17,22 +17,23 @@ export async function validateDirectImages(files: File[], maximum = 5) {
 
 export type DirectUploadResult = "uploaded" | "failed" | "limited";
 
-// Keep ID evidence unchanged. Reduce only large listing JPEGs, preserving orientation and MIME.
+// Keep ID evidence unchanged. Reduce only large listing photos, preserving orientation and MIME.
 async function smallerListingPhoto(file: File) {
-  if (file.type !== "image/jpeg" || file.size < 1024 * 1024 || typeof createImageBitmap !== "function") return file;
+  if (file.size < 256 * 1024 || typeof createImageBitmap !== "function") return file;
   let bitmap: ImageBitmap | undefined;
   try {
     bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.type === "image/png") return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d");
     if (!context) return file;
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    if (!jpeg || jpeg.type !== file.type || jpeg.size >= file.size || !(await hasPrivateImageSignature(jpeg))) return file;
-    return new File([jpeg], file.name, { type: file.type });
+    const encoded = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, file.type, 0.8));
+    if (!encoded || encoded.type !== file.type || encoded.size >= file.size || !(await hasPrivateImageSignature(encoded))) return file;
+    return new File([encoded], file.name, { type: file.type });
   } catch {
     return file;
   } finally {

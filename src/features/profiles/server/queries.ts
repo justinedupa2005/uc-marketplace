@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { getFavoriteListingIds, listingCardSelection, mapListingCards, type ListingCardRow } from "@/features/listings/server/card-mapper";
+import { getMarketplaceCards, listingCardSelection, type ListingCardRow } from "@/features/listings/server/card-mapper";
 import { canEditProfileIdentity, canEditProfileYear, getPublicProfilePage, PUBLIC_PROFILE_PAGE_SIZE } from "@/features/profiles/rules";
 import { getAvatarUrl } from "@/features/profiles/server/avatar-url";
 import type { OwnProfileResult, PublicProfileResult } from "@/features/profiles/types";
@@ -81,8 +81,8 @@ export async function getPublicProfile(userId: string, page = 1): Promise<Public
     return emptyPublicProfile(requestedPage, true);
   }
   const rows = (data ?? []) as unknown as ListingCardRow[];
-  const favorites = await getFavoriteListingIds(supabase, user.id, rows.map((listing) => listing.id));
-  if (favorites.hasError) return emptyPublicProfile(requestedPage, true);
+  const listings = await getMarketplaceCards(supabase, rows, user.id);
+  if (!listings) return emptyPublicProfile(requestedPage, true);
   return {
     profile: {
       id: seller.id,
@@ -93,7 +93,7 @@ export async function getPublicProfile(userId: string, page = 1): Promise<Public
       createdAt: seller.created_at!,
       isVerified: seller.verification_status === "verified",
     },
-    listings: await mapListingCards(supabase, rows, favorites.ids, user.id),
+    listings,
     totalCount: count ?? 0,
     page: requestedPage,
     pageCount: Math.min(1000, Math.max(1, Math.ceil((count ?? 0) / PUBLIC_PROFILE_PAGE_SIZE))),

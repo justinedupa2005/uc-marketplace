@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 import { ChangePasswordForm } from "@/features/profiles/components/change-password-form";
-import { getOwnProfile } from "@/features/profiles/server/queries";
+import { requireAuthenticatedProfile } from "@/lib/auth/authorization";
 
 import { ProfileShell } from "../_components/profile-shell";
 
 export const metadata: Metadata = { title: "Change Password | UC Marketplace" };
 
 export default async function ChangePasswordPage() {
-  const { authorization } = await getOwnProfile("/profile/change-password");
+  const { profile: authorization } = await requireAuthenticatedProfile("/profile/change-password");
 
   return (
     <ProfileShell authorization={authorization} title="Change Password" backHref="/profile">

@@ -38,7 +38,7 @@ export function assertStagingProject(project, { linked = false } = {}) {
 }
 
 export function assertVercelConfig(config) {
-  assert.deepEqual(config, { $schema: "https://openapi.vercel.sh/vercel.json", framework: "nextjs",
+  assert.deepEqual(config, { $schema: "https://openapi.vercel.sh/vercel.json", framework: "nextjs", regions: ["syd1"],
     installCommand: "npm ci", buildCommand: "npm run build", git: { deploymentEnabled: false } });
 }
 

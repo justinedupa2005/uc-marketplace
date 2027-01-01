@@ -98,8 +98,8 @@ export async function getListingDetails(
     .in("status", ["pending", "accepted"])
     .order("created_at", { ascending: false });
   const empty = { data: null, error: null };
-  const [sellerResult, favoriteResult, reservationResult, conversationResult] =
-    readOnly ? [empty, empty, empty, empty] : await Promise.all([
+  const orderedImages = sortListingImages(listing.listing_images);
+  const related = readOnly ? [empty, empty, empty, empty] as const : Promise.all([
       supabase
         .from("marketplace_profiles")
         .select("id, full_name, course, year_level, avatar_path, verification_status")
@@ -122,6 +122,11 @@ export async function getListingDetails(
             .eq("listing_id", listingId)
             .eq("buyer_id", user.id)
             .maybeSingle(),
+    ] as const);
+  const [[sellerResult, favoriteResult, reservationResult, conversationResult], { urls, hasError }] =
+    await Promise.all([
+      related,
+      signListingImagePaths(supabase, orderedImages.map((image) => image.storage_path)),
     ]);
 
   if (
@@ -165,11 +170,6 @@ export async function getListingDetails(
     });
     return { listing: null, error: "unavailable" };
   }
-  const orderedImages = sortListingImages(listing.listing_images);
-  const { urls, hasError } = await signListingImagePaths(
-    supabase,
-    orderedImages.map((image) => image.storage_path),
-  );
   if (hasError) return { listing: null, error: "unavailable" };
 
   const statusValue = toListingStatus(listing.status);

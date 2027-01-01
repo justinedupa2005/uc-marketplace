@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/navigation-blocker";
 
 import {
   buildMarketplaceHref,
@@ -25,6 +25,7 @@ export function CategoryFilter({
           return (
             <Link
               key={category?.id ?? "all"}
+              prefetch={false}
               href={buildMarketplaceHref(values, {
                 category: slug ?? null,
               })}

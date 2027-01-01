@@ -34,31 +34,17 @@ export default async function MarketplacePage({
 }) {
   const { readOnly } = await requireListingReader("/marketplace");
   const parsed = parseMarketplaceSearchParams(await searchParams);
-  const categoryResult = await getMarketplaceCategories();
-  const selectedCategory = categoryResult.categories.find(
-    (category) => category.slug === parsed.filters.category,
-  );
-
-  // Unknown or inactive slugs are not allowed to influence either the query or
-  // the visible controls. All other validated URL state remains intact.
-  const values = {
-    ...parsed.values,
-    category: selectedCategory?.slug,
-  };
-  const filters = {
-    ...parsed.filters,
-    category: selectedCategory?.slug,
-  };
-
-  const result = await getMarketplaceListings({
-    search: filters.search,
-    categoryId: selectedCategory?.id,
-    condition: filters.condition,
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    sort: filters.sort,
-    page: filters.page,
-  });
+  const categories = getMarketplaceCategories();
+  const { category, ...filters } = parsed.filters;
+  // Only a category-filtered query needs to wait for slug validation.
+  const selectedCategory = category
+    ? (await categories).categories.find((item) => item.slug === category)
+    : undefined;
+  const [categoryResult, result] = await Promise.all([
+    categories,
+    getMarketplaceListings({ ...filters, categoryId: selectedCategory?.id }),
+  ]);
+  const values = { ...parsed.values, category: selectedCategory?.slug };
 
   const totalPages = Math.max(
     1,

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/navigation-blocker";
 import type { ReactNode } from "react";
 
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
@@ -39,6 +39,7 @@ export function ProductCard({
       <div className="relative aspect-square w-full overflow-hidden bg-[#d9e3f7] sm:aspect-[4/3]">
         <Link
           href={listingHref}
+          prefetch={false}
           aria-label={`View ${product.title}`}
           className="relative block size-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0038a8]"
         >
@@ -82,6 +83,7 @@ export function ProductCard({
           <h3 className="line-clamp-2 min-h-12 min-w-0 text-base font-semibold leading-6 lg:text-lg text-[#121c2a]">
             <Link
               href={listingHref}
+              prefetch={false}
               className="rounded-sm hover:text-[#0038a8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
             >
               {product.title}
