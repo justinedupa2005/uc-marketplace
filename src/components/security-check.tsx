@@ -18,6 +18,7 @@ declare global {
 const NOTICES = {
   waiting: "Wait for the security check to say Success, and tick its box if it asks. Then try again.",
   refused: "The security check has not accepted this browser yet. It tries again by itself. If it keeps failing, turn off your VPN or browser extensions, or use another browser or device.",
+  failed: "The security check was interrupted. Try again.",
   unavailable: "The security check could not load. Check your connection, then refresh the page.",
 };
 
@@ -40,16 +41,31 @@ export function SecurityCheck({ attempt }: { attempt: unknown }) {
     if (!siteKey || !container.current || widgetId.current || !window.turnstile) return;
     widgetId.current = window.turnstile.render(container.current, {
       sitekey: siteKey,
-      size: "flexible",
+      size: container.current.clientWidth < 300 ? "compact" : "flexible",
       callback: () => setNotice(null),
       // Cloudflare's 300 and 600 codes mean that the visitor failed the check.
-      "error-callback": (code: unknown) => setNotice(/^[36]00/.test(String(code)) ? "refused" : "unavailable"),
+      "error-callback": (code: unknown) => {
+        setNotice(/^[36]00/.test(String(code)) ? "refused" : "failed");
+        return true;
+      },
     }) ?? null;
   }, [siteKey]);
 
   useEffect(() => {
+    const element = container.current;
+    if (!element) return;
     renderWidget();
+    let compact = element.clientWidth < 300;
+    const observer = new ResizeObserver(() => {
+      if (compact === (element.clientWidth < 300)) return;
+      compact = !compact;
+      if (widgetId.current) window.turnstile?.remove(widgetId.current);
+      widgetId.current = null;
+      renderWidget();
+    });
+    observer.observe(element);
     return () => {
+      observer.disconnect();
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
@@ -76,14 +92,27 @@ export function SecurityCheck({ attempt }: { attempt: unknown }) {
   if (!siteKey) return null;
 
   return (
-    <div>
+    <div className="@container">
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={renderWidget}
         onError={() => setNotice("unavailable")}
       />
-      <div ref={container} />
+      <div ref={container} className="min-h-[140px] @min-[300px]:min-h-[65px]" />
       {notice && <p role="alert" className="text-sm text-red-700">{NOTICES[notice]}</p>}
+      {(notice === "failed" || notice === "refused") && (
+        <button
+          type="button"
+          className="min-h-11 text-sm font-semibold text-[#0038a8] underline"
+          onClick={() => {
+            if (!widgetId.current || !window.turnstile) return;
+            setNotice(null);
+            window.turnstile.reset(widgetId.current);
+          }}
+        >
+          Retry security check
+        </button>
+      )}
     </div>
   );
 }
