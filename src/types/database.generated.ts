@@ -1137,7 +1137,7 @@ export type Database = {
         Returns: string
       }
       submit_verification: {
-        Args: { p_document_path: string; p_verification_id: string }
+        Args: { p_document_path: string; p_policy_version: string; p_verification_id: string }
         Returns: string
       }
       toggle_listing_favorite: {

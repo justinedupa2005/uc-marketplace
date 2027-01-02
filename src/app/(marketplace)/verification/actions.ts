@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { POLICY_VERSION } from "@/lib/auth/validation";
 import { getValidatedUser } from "@/lib/auth/server";
 
 import { studentInformationSchema } from "./validation";
@@ -122,7 +123,7 @@ export async function updateStudentInformation(
 export async function prepareVerificationUpload(
   formData: FormData,
 ): Promise<VerificationActionState & { upload?: { ownerId: string; verificationId: string } }> {
-  if (formData.get("privacyConsent") !== "on") {
+  if (formData.get("privacyConsent") !== "on" || formData.get("policyVersion") !== POLICY_VERSION) {
     return { message: "Accept the privacy notice before submitting." };
   }
   try {
@@ -147,7 +148,7 @@ export async function submitStudentVerification(
   _previousState: VerificationActionState,
   formData: FormData,
 ): Promise<VerificationActionState> {
-  if (formData.get("privacyConsent") !== "on") {
+  if (formData.get("privacyConsent") !== "on" || formData.get("policyVersion") !== POLICY_VERSION) {
     return { message: "Accept the privacy notice before submitting." };
   }
   const id = z.string().uuid().safeParse(formData.get("verificationId"));
@@ -212,6 +213,7 @@ export async function submitStudentVerification(
 
     const { error: submitError } = await supabase.rpc("submit_verification", {
       p_verification_id: verificationId,
+      p_policy_version: POLICY_VERSION,
       p_document_path: documentPath,
     });
 

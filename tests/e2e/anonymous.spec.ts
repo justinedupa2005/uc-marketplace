@@ -24,6 +24,8 @@ test("students can review policies before submitting any data", async ({ page })
   // The policy opens in a new tab, so a half-filled form is never lost.
   const [policy] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "privacy policy" }).click()]);
   await expect(policy).toHaveURL(/\/policies#privacy$/);
+  await expect(policy.getByRole("heading", { name: "If you are under 18" })).toBeVisible();
+  await expect(policy.getByRole("heading", { name: "Reporting and appeals" })).toBeVisible();
   await policy.close();
   await page.goto("/policies#privacy");
   await expect(page.getByRole("heading", { name: "Storage and deletion" })).toBeVisible();

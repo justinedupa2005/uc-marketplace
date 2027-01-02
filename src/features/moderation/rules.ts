@@ -16,6 +16,19 @@ export const STUDENT_REPORT_REASONS = [
   "other",
 ] as const;
 
+// These subcategories use the existing "other" reason in storage.
+export const REPORT_TOPICS = [
+  ["privacy", "Privacy violation"],
+  ["inappropriate_message", "Inappropriate message"],
+  ["repeat_transaction", "Repeated transaction misconduct"],
+  ["false_report", "Deliberately false report"],
+] as const;
+
+export function reportPrefix(reason: string) {
+  const topic = REPORT_TOPICS.find(([key]) => key === reason);
+  return topic ? `[${topic[1]}] ` : "";
+}
+
 export type StudentReportReason = (typeof STUDENT_REPORT_REASONS)[number];
 
 export const ADMIN_PAGE_SIZE = 20;

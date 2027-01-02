@@ -209,6 +209,7 @@ function serverFixture({ role = "student", status = "active", verified = "verifi
   const overrides = {
     "next/cache": { revalidatePath() {} },
     "next/navigation": { redirect(location) { throw Object.assign(new Error("Expected navigation"), { location }); } },
+    "@/lib/auth/validation": { POLICY_VERSION: "2027-01-02" },
     "@/features/listings/validation": validation,
     "@/features/uploads/private-images": policy,
     "./validation": { studentInformationSchema: { safeParse: () => ({ success: true, data: {} }) } },
@@ -288,6 +289,10 @@ test("actual verification finalize requires privacy consent, eligible status, ex
   assert.match((await fixture.verification.submitStudentVerification({}, form)).message, /privacy/);
   assert.equal(fixture.calls.length, 0);
   form.set("privacyConsent", "on");
+  form.set("policyVersion", "expired");
+  assert.match((await fixture.verification.submitStudentVerification({}, form)).message, /privacy/);
+  assert.equal(fixture.calls.length, 0);
+  form.set("policyVersion", "2027-01-02");
   fixture.state.account_status = "suspended";
   assert.match((await fixture.verification.submitStudentVerification({}, form)).message, /cannot submit/);
   assert.equal(fixture.calls.some(({ kind }) => kind === "info"), false);
@@ -301,7 +306,7 @@ test("actual verification finalize requires privacy consent, eligible status, ex
   form.set("documentPath", `${owner}/${parent}/student-id.png`);
   await assert.rejects(fixture.verification.submitStudentVerification({}, form), (error) => error.location === "/verification");
   assert.equal(fixture.calls.some(({ kind, bucket }) => kind === "info" && bucket === "student-verifications"), true);
-  assert.equal(fixture.calls.some(({ name }) => name === "submit_verification"), true);
+  assert.equal(fixture.calls.find(({ name }) => name === "submit_verification").args.p_policy_version, "2027-01-02");
 });
 
 test("admin document endpoint streams a 5 MiB private image and retains its authentication and no-store boundary", async () => {

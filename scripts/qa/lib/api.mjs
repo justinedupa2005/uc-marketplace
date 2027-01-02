@@ -88,7 +88,7 @@ async function runChecks(context) {
     const verificationId = randomUUID();
     const documentPath = `${competitor.id}/${verificationId}/student-id.png`;
     await success(competitor.client.storage.from("student-verifications").upload(documentPath, image, { contentType: "image/png", upsert: false }), "school ID upload succeeds in owner's private folder");
-    const submitted = await success(competitor.client.rpc("submit_verification", { p_verification_id: verificationId, p_document_path: documentPath }), "real school-ID submission succeeds");
+    const submitted = await success(competitor.client.rpc("submit_verification", { p_policy_version: "2027-01-02", p_verification_id: verificationId, p_document_path: documentPath }), "real school-ID submission succeeds");
     check(submitted === verificationId, "verification RPC returns the owned submission");
     return { verificationId, documentPath };
   }

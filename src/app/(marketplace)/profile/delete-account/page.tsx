@@ -18,14 +18,15 @@ export default async function DeleteAccountPage() {
       <section className="space-y-4 rounded-xl border border-[#c4c5d5] bg-white p-6 text-sm leading-6 shadow-sm">
         <h1 className="text-2xl font-bold">Delete Account</h1>
         <p>
-          You can change your mind for {policy.waitDays} days after you ask. We then delete your account, at most {policy.deadlineDays} days
-          after you asked. This cannot be undone.
+          You can change your mind for {policy.waitDays} days after you ask.{" "}
+          {policy.productionEnabled ? `We aim to complete deletion within ${policy.deadlineDays} days of your request.` : <>Automatic deletion is off during testing. <Link href="/policies#contact" className="underline">Contact support</Link> to follow up.</>}{" "}
+          Open reservations, reports or investigations may delay removal. Once completed, deletion cannot be undone.
         </p>
         <h2 className="font-semibold">What we delete</h2>
         <p>Your name, email, password, student number, course, year level, photos, school ID image, review record, favorites and notifications. Your listings are taken down.</p>
         <h2 className="font-semibold">What stays</h2>
         <p>
-          Messages you sent, past reservations and reports stay for the other students, without your name. Encrypted recovery copies
+          Messages you sent, past reservations and reports stay for the other students, without your account name. Text you wrote may still identify you. Encrypted recovery copies
           can keep older data for a while. The <Link href="/policies#deletion" className="text-[#0038a8] underline">privacy policy</Link> explains this.
         </p>
         {canRequest ? <DeleteAccountForm requestedOn={requestedOn} /> : (

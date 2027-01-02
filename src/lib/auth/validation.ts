@@ -23,7 +23,7 @@ export const passwordSchema = z
     "Add a symbol to your password, such as ! or ?.");
 
 /** Change this date whenever the terms or privacy policy change in substance. */
-export const POLICY_VERSION = "2026-12-29";
+export const POLICY_VERSION = "2027-01-02";
 
 export const registrationSchema = z
   .object({
@@ -62,6 +62,7 @@ export const registrationSchema = z
     confirmPassword: z
       .string({ error: "Confirm your password." })
       .max(PASSWORD_MAX_LENGTH, "Password confirmation is too long."),
+    policyVersion: z.literal(POLICY_VERSION, { error: "Refresh the page and review the latest terms before registering." }),
     acceptTerms: z.literal("on", { error: "Agree to the terms and privacy policy to register." }),
     confirmAge: z.literal("on", { error: "Confirm your age or your parent or guardian's permission." }),
   })

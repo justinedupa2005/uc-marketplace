@@ -9,6 +9,7 @@ import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from 
 
 import { prepareVerificationUpload, submitStudentVerification, type VerificationActionState } from "./actions";
 import { isSupportedSchoolIdImage } from "./validation";
+import { POLICY_VERSION } from "@/lib/auth/validation";
 import { schoolIdRetentionNotice } from "@/features/verification/retention-notice";
 import { uploadPrivateImages, validateDirectImages } from "@/features/uploads/direct-upload";
 import { UPLOAD_LIMIT_MESSAGE } from "@/lib/abuse-limits";
@@ -76,7 +77,7 @@ export function VerificationForm() {
       <section className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-bold">School ID</h2>
         <p className="mt-2 text-sm leading-6 text-[#444653]">
-          Upload a clear photo of your own UC Main school ID. JPEG, PNG, or WebP;
+          Use a fictional sample ID for testing. Never upload a real school ID. JPEG, PNG, or WebP;
           maximum 5 MB.
         </p>
 
@@ -150,13 +151,14 @@ export function VerificationForm() {
             <li>Make sure the entire school ID is visible.</li>
             <li>Your name and student ID number should be readable.</li>
             <li>Avoid blurry, dark, or cropped images.</li>
-            <li>Upload your own school ID only.</li>
+            <li>Use a made-up name and student number.</li>
           </ul>
         </div>
       </section>
 
       <section className="rounded-xl border border-[#c4c5d5] bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-bold">Privacy notice</h2>
+        <input type="hidden" name="policyVersion" value={POLICY_VERSION} />
         <p className="mt-3 text-sm leading-6">
           Do not upload a real ID during testing. {schoolIdRetentionNotice().form}
           Read the <Link href="/policies#privacy" className="text-[#0038a8] underline">privacy policy</Link> for deletion requests.
@@ -179,7 +181,7 @@ export function VerificationForm() {
           />
           <span>
             I understand that my school ID will be stored privately and used
-            for account verification.
+            for account verification. I consent to this use under the notice dated {POLICY_VERSION}.
           </span>
         </label>
       </section>

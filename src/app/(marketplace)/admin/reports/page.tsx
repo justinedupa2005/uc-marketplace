@@ -55,7 +55,7 @@ export default async function AdminReportsPage({
     <main className="mx-auto w-full max-w-6xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
       <AdminPageHeader
         title="Reports"
-        description="Reports are private. Read the submitted concern and subject context, take any necessary account or listing action, then record a resolution or dismissal."
+        description="Reports are private. Prioritize safety threats and exposed personal data. Check evidence, keep reporter identities private and record reasons for each decision."
       />
 
       <AdminFilterNav label="Report subject" path="/admin/reports" selected={kind} parameter="kind" options={kinds} otherFilters={{ status: filters.status }} />
@@ -74,6 +74,7 @@ export default async function AdminReportsPage({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wide text-[#5b6070]">{kind === "listing" ? "Reported listing" : "Reported student"}</p>
+                    <p className="break-all text-sm text-[#444653]">Reference: {report.id}</p>
                     <h2 className="mt-1 break-words text-lg font-bold text-[#121c2a]">{kind === "listing" ? report.listingTitle || report.subjectName : report.subjectName}</h2>
                     <p className="mt-1 text-sm text-[#444653]">Reason: <span className="capitalize">{report.reason.replaceAll("_", " ")}</span></p>
                   </div>

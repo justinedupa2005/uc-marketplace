@@ -1,10 +1,11 @@
 {
-  "approved": false,
+  "approved": true,
   "productionEnabled": false,
-  "retentionDays": 30,
-  "cleanupGraceDays": 7,
+  "retentionDays": 7,
+  "cleanupGraceDays": 1,
   "abandonedUploadHours": 24,
   "backupExpiryDays": 7,
-  "stalePendingDays": 14,
+  "backupExpiryVerified": false,
+  "stalePendingDays": 7,
   "maxPerRun": 200
 }

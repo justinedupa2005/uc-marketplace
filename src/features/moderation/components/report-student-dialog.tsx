@@ -5,6 +5,7 @@ import { useCallback, useRef, useState, useTransition, type FormEvent } from "re
 
 import { ActionNotice } from "@/components/action-notice";
 import { submitStudentReport } from "@/features/moderation/actions";
+import { REPORT_TOPICS, reportPrefix } from "@/features/moderation/rules";
 
 const reasons = [
   ["scam", "Scam or fraud"],
@@ -13,6 +14,7 @@ const reasons = [
   ["impersonation", "Impersonation"],
   ["unsafe_meetup", "Unsafe meetup"],
   ["spam", "Spam"],
+  ...REPORT_TOPICS,
   ["other", "Other"],
 ] as const;
 
@@ -25,6 +27,8 @@ export function ReportStudentDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
+  const prefix = reportPrefix(reason);
+  const needsDetails = reason === "other" || !!prefix;
   const [details, setDetails] = useState("");
   const [feedback, setFeedback] = useState<{
     message: string;
@@ -98,7 +102,7 @@ export function ReportStudentDialog({
                 className="mt-1 text-sm leading-6 text-[#5b6070]"
               >
                 Tell marketplace moderators about your experience with {studentName}.
-                Reports are private; please avoid adding sensitive information.
+                Moderators review reports privately. Leave out IDs, passwords and private contact details.
               </p>
             </div>
             <button
@@ -141,7 +145,7 @@ export function ReportStudentDialog({
             htmlFor="student-report-details"
             className="mt-5 block text-sm font-semibold"
           >
-            Additional details {reason === "other" ? "(required)" : "(optional)"}
+            Additional details {needsDetails ? "(at least 10 characters)" : "(optional)"}
           </label>
           <textarea
             id="student-report-details"
@@ -150,9 +154,9 @@ export function ReportStudentDialog({
               setDetails(event.target.value);
               setFeedback(null);
             }}
-            required={reason === "other"}
-            minLength={reason === "other" ? 10 : undefined}
-            maxLength={1000}
+            required={needsDetails}
+            minLength={needsDetails ? 10 : undefined}
+            maxLength={1000 - prefix.length}
             disabled={pending}
             rows={4}
             className="mt-2 w-full resize-y rounded-md border border-[#c4c5d5] bg-white p-3 outline-none focus:border-[#0038a8] focus:ring-2 focus:ring-[#0038a8]/15"
@@ -185,6 +189,7 @@ export function ReportStudentDialog({
       </dialog>
 
       <ActionNotice
+        persistent
         message={feedback?.variant === "success" ? feedback.message : null}
         variant="success"
         onDismiss={dismissFeedback}

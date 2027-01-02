@@ -4,6 +4,18 @@ This is the operational and acceptance guide for the implemented reporting
 workflow. It supplements the [migration instructions](../supabase/README.md),
 which must be followed before enabling the UI against a hosted database.
 
+## Review and appeals
+
+Prioritize threats and exposed personal data. Restrict exposure promptly.
+Record the evidence, applicable rule, reason and decision privately. Do not
+identify the reporter to the subject. Consider a warning for minor first
+incidents and proportionate removal, suspension or disabling for repeated
+or severe violations. A report alone is insufficient evidence of wrongdoing.
+Use the displayed reference for follow-up. Accept appeals via support with
+the reference or decision date. Use a different reviewer where available.
+Record any reversal and explain the outcome privately without sharing evidence
+about another student.
+
 ## Student-facing reporting
 
 An active, verified student can report an available or reserved listing from
@@ -19,7 +31,9 @@ Conversation headers also offer **Report student** for the other participant,
 including when the related listing has been removed and the conversation is
 read-only.
 Controlled reasons are scam, harassment, abusive behavior, impersonation,
-unsafe meetup, spam, and other. The explanation is required for Other and is
+unsafe meetup, spam, and other. Privacy violations, inappropriate messages,
+repeated transaction misconduct and deliberately false reports are filed under
+Other with a topic prefix. The explanation is required for Other and is
 limited to 1,000 characters. The database derives the reporter from the
 session, rejects self-reporting, and requires a relevant seller relationship:
 an active listing, a saved listing, a conversation, or a reservation. The

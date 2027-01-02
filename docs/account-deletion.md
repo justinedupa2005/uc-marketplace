@@ -1,13 +1,13 @@
 # Account deletion
 
-Status: tested locally against real Supabase Auth and Storage on 27 December
-2026. Not applied to staging or production. `productionEnabled` is false.
-
-Students open **Profile > Delete Account**, tick a box and confirm. They can
-cancel for 14 days. The policies page promises completion within 30 days, so
-the job must run at least weekly once the site is public. Nothing deletes an
-account unless it runs. Periods live in `config/account-deletion.json`, which
-the job, the page and the policy all read.
+Automatic production deletion is disabled. Students can submit and cancel a
+request from **Profile > Delete Account**. The cancellation period is 14 days.
+Target completion within 30 days when active. Review open requests daily.
+Use the registered inbox to verify a support request. Never ask for passwords,
+codes or ID photos. Acknowledge the case privately and explain any delay.
+After confirming removal from Auth, Storage and the application, reply in the
+existing support thread with the completion date and any records still retained.
+Do not keep a separate contact list. These replies are manual.
 
 ## What happens to the data
 
@@ -15,10 +15,10 @@ the job, the page and the policy all read.
 | --- | --- |
 | Name, email, password, student number, course, year level | Cleared |
 | Avatar, listing photos, school ID image | Deleted through Storage |
-| Review record, favorites, notifications, draft listings | Deleted |
+| Review record, consent receipts, favorites, notifications, draft listings | Deleted |
 | Other listings | Taken down, description replaced |
-| Messages sent, past reservations, reports, moderation history | Kept without a name |
-| Encrypted recovery copies | Follow the vault's own expiry |
+| Messages sent, past reservations, reports, moderation history | Account name cleared. Free text may still identify someone |
+| Encrypted recovery copies | Expiry is unverified. Reapply deletions after restore |
 
 The account row stays because other students' records point at it. Supabase Auth
 calls this a soft delete. The same email and student number can register again.

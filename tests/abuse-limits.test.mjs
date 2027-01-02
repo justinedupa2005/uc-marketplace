@@ -42,7 +42,7 @@ function form(values) {
   return data;
 }
 const registration = { fullName: "Synthetic Student", studentIdNumber: "TEST-1234", course: "BSIT", yearLevel: "1",
-  email: "student@example.test", password, confirmPassword: password, acceptTerms: "on", confirmAge: "on" };
+  email: "student@example.test", password, confirmPassword: password, policyVersion: "2027-01-02", acceptTerms: "on", confirmAge: "on" };
 async function withEnvironment(values, run) {
   const previous = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
   const { warn, error } = console;
@@ -248,4 +248,29 @@ test("Auth summary shows whether the sign-up protections are really switched on"
   const on = summarizeAuth({ security_captcha_enabled: true, hook_before_user_created_enabled: true, hook_before_user_created_uri: SIGNUP_LIMIT_HOOK }, "production");
   assert.deepEqual([on.captchaEnabled, on.signupLimitHookEnabled], [true, true]);
   assert.equal(summarizeAuth({ hook_before_user_created_enabled: true, hook_before_user_created_uri: "pg-functions://postgres/public/other" }, "production").signupLimitHookEnabled, false);
+});
+
+test("private report topics require details, fit the storage limit and return a reference", async () => {
+  const calls = [];
+  globalThis[fixtureKey] = { client: { async rpc(name, args) {
+    calls.push([name, args]);
+    return { data: id, error: null };
+  } } };
+  try {
+    for (const details of ["short", "x".repeat(1000)]) {
+      assert.equal((await submitStudentReport(id, "privacy", details)).ok, false);
+    }
+    assert.equal(calls.length, 0);
+    const student = await submitStudentReport(id, "privacy", "Synthetic example");
+    assert.equal(student.ok, true);
+    assert.ok(student.message.includes(id));
+    assert.deepEqual(calls[0], ["report_student", {
+      p_subject_id: id, p_reason: "other", p_details: "[Privacy violation] Synthetic example",
+    }]);
+    const listing = await submitListingReport(id, "scam", "");
+    assert.equal(listing.ok, true);
+    assert.ok(listing.message.includes(id));
+  } finally {
+    delete globalThis[fixtureKey];
+  }
 });

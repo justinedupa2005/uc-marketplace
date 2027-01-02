@@ -28,7 +28,7 @@ update public.profiles set verification_status='verified' where id in(select id 
 insert into public.categories(id,name,slug,is_active) select id,'Storage QA '||id::text,'storage-qa-'||id::text,true from pg_temp.qa15_storage_resources where label='category';
 
 select pg_temp.qa15_storage_login('student'); set local role authenticated;
-select pg_temp.qa15_storage_rejected('missing evidence cannot create verification or pending state',format('select public.submit_verification(%L::uuid,%L)',(select id from pg_temp.qa15_storage_resources where label='missing_verification'),auth.uid()::text||'/'||(select id::text from pg_temp.qa15_storage_resources where label='missing_verification')||'/student-id.png'),'P0002');
+select pg_temp.qa15_storage_rejected('missing evidence cannot create verification or pending state',format('select public.submit_verification(%L::uuid,%L,''2027-01-02'')',(select id from pg_temp.qa15_storage_resources where label='missing_verification'),auth.uid()::text||'/'||(select id::text from pg_temp.qa15_storage_resources where label='missing_verification')||'/student-id.png'),'P0002');
 select pg_temp.qa15_storage_assert('failed missing evidence leaves profile unverified', (select verification_status='unverified' from public.profiles where id=auth.uid()));
 insert into storage.objects(bucket_id,name,owner_id)
 select 'student-verifications',auth.uid()::text||'/'||id::text||'/student-id.png',auth.uid()::text from pg_temp.qa15_storage_resources where label='late_failure_verification';
@@ -41,7 +41,7 @@ end;
 $$;
 create trigger verifications_zz_qa15_injected_failure after insert on public.verifications for each row execute function pg_temp.qa15_storage_fail_after_verification();
 select pg_temp.qa15_storage_login('student'); set local role authenticated;
-select pg_temp.qa15_storage_rejected('late verification failure propagates to caller',format('select public.submit_verification(%L::uuid,%L)',(select id from pg_temp.qa15_storage_resources where label='late_failure_verification'),auth.uid()::text||'/'||(select id::text from pg_temp.qa15_storage_resources where label='late_failure_verification')||'/student-id.png'),'23514');
+select pg_temp.qa15_storage_rejected('late verification failure propagates to caller',format('select public.submit_verification(%L::uuid,%L,''2027-01-02'')',(select id from pg_temp.qa15_storage_resources where label='late_failure_verification'),auth.uid()::text||'/'||(select id::text from pg_temp.qa15_storage_resources where label='late_failure_verification')||'/student-id.png'),'23514');
 select pg_temp.qa15_storage_assert('late submission failure rolls profile and verification back together',
   (select verification_status='unverified' from public.profiles where id=auth.uid())
   and not exists(select 1 from public.verifications where id=(select id from pg_temp.qa15_storage_resources where label='late_failure_verification')));
@@ -49,7 +49,7 @@ with erased as(delete from storage.objects where bucket_id='student-verification
 select pg_temp.qa15_storage_assert('failed submission upload remains safely cleanable', (select count(*)=1 from erased));
 insert into storage.objects(bucket_id,name,owner_id)
 select 'student-verifications',auth.uid()::text||'/'||id::text||'/student-id.png',auth.uid()::text from pg_temp.qa15_storage_resources where label='verification';
-select public.submit_verification(id,auth.uid()::text||'/'||id::text||'/student-id.png') from pg_temp.qa15_storage_resources where label='verification';
+select public.submit_verification(id,auth.uid()::text||'/'||id::text||'/student-id.png', '2027-01-02') from pg_temp.qa15_storage_resources where label='verification';
 with erased as(delete from storage.objects where bucket_id='student-verifications' and name=auth.uid()::text||'/'||(select id::text from pg_temp.qa15_storage_resources where label='verification')||'/student-id.png' returning id)
 select pg_temp.qa15_storage_assert('submitted school ID stays protected from owner deletion', (select count(*)=0 from erased));
 with changed as(update storage.objects set metadata='{"changed":true}' where bucket_id='student-verifications' and owner_id=auth.uid()::text returning id)

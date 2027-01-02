@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import retention from "../../../../../config/school-id-retention.json";
 import { requireActiveAdmin } from "./admin-access";
 
 export const metadata: Metadata = {
@@ -63,6 +64,7 @@ export default async function AdminVerificationsPage({
     .order("id", { ascending: true })
     .range(offset, offset + 100);
   const hasNextPage = (data?.length ?? 0) > 100;
+  const staleBefore = new Date().getTime() - retention.stalePendingDays * 86_400_000;
   const requests = (data ?? []).slice(0, 100) as VerificationListItem[];
 
   return (
@@ -120,7 +122,11 @@ export default async function AdminVerificationsPage({
                   <td className="px-5 py-4">{request.student_id_number_snapshot}</td>
                   <td className="px-5 py-4">{request.course_snapshot}</td>
                   <td className="px-5 py-4">{request.year_level_snapshot}</td>
-                  <td className="whitespace-nowrap px-5 py-4">{formatDate(request.submitted_at)}</td>
+                  <td className="whitespace-nowrap px-5 py-4">{formatDate(request.submitted_at)}
+                    {request.status === "pending" && Date.parse(request.submitted_at) <= staleBefore && (
+                      <span className="block font-semibold text-amber-900">Review overdue</span>
+                    )}
+                  </td>
                   <td className="px-5 py-4 capitalize">{request.status}</td>
                   <td className="px-5 py-4">
                     <Link
