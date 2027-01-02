@@ -30,7 +30,7 @@ const NOTICES = {
  * It holds back a submission that has no token yet. The server would refuse it
  * anyway, and the new attempt would restart a check that is still running.
  */
-export function SecurityCheck({ attempt }: { attempt: unknown }) {
+export function SecurityCheck({ attempt, onVerified }: { attempt: unknown; onVerified?: () => void }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -42,14 +42,17 @@ export function SecurityCheck({ attempt }: { attempt: unknown }) {
     widgetId.current = window.turnstile.render(container.current, {
       sitekey: siteKey,
       size: container.current.clientWidth < 300 ? "compact" : "flexible",
-      callback: () => setNotice(null),
+      callback: () => {
+        setNotice(null);
+        onVerified?.();
+      },
       // Cloudflare's 300 and 600 codes mean that the visitor failed the check.
       "error-callback": (code: unknown) => {
         setNotice(/^[36]00/.test(String(code)) ? "refused" : "failed");
         return true;
       },
     }) ?? null;
-  }, [siteKey]);
+  }, [siteKey, onVerified]);
 
   useEffect(() => {
     const element = container.current;
