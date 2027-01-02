@@ -57,6 +57,7 @@ export async function register(
     email: formData.get("email"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
+    policyVersion: formData.get("policyVersion"),
     acceptTerms: formData.get("acceptTerms"),
     confirmAge: formData.get("confirmAge"),
   });

@@ -121,7 +121,7 @@ export async function provisionAccounts(context) {
       const verificationId = randomUUID();
       const documentPath = `${id}/${verificationId}/student-id.png`;
       requireResult(await accounts[role].client.storage.from("student-verifications").upload(documentPath, QA_IMAGE, { contentType: "image/png", upsert: false }), `Private evidence ${role}`);
-      requireResult(await accounts[role].client.rpc("submit_verification", { p_verification_id: verificationId, p_document_path: documentPath }), `Verification submission ${role}`);
+      requireResult(await accounts[role].client.rpc("submit_verification", { p_policy_version: "2027-01-02", p_verification_id: verificationId, p_document_path: documentPath }), `Verification submission ${role}`);
       Object.assign(accounts[role], { verificationId, documentPath });
       if (role === "rejected") requireResult(await accounts.admin.client.rpc("review_verification", {
         p_verification_id: verificationId, p_decision: "rejected", p_rejection_reason: "QA evidence needs a clearer separate image.",

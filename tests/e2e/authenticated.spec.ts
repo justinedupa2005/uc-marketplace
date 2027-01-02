@@ -490,10 +490,12 @@ test("isolated verification, buyer/seller transaction, persistence, privacy, and
       await listingReport.getByLabel(/Additional details/).fill(`QA ${runId}: Synthetic report for isolated testing.`);
       await listingReport.getByRole("button", { name: "Submit Report", exact: true }).click();
       await expect(listingReport).not.toBeVisible();
+      await expect(buyer.page.getByText(/Report submitted.*Reference:/)).toBeVisible();
+      await buyer.page.getByRole("button", { name: "Dismiss", exact: true }).click();
       await buyer.page.getByRole("button", { name: "Report Student", exact: true }).click();
       const studentReport = buyer.page.getByRole("dialog", { name: "Report student", exact: true });
       const studentReportDetails = `QA ${runId}: Separate synthetic student report.`;
-      await studentReport.getByLabel("Reason", { exact: true }).selectOption("other");
+      await studentReport.getByLabel("Reason", { exact: true }).selectOption("privacy");
       await studentReport.getByLabel(/Additional details/).fill(studentReportDetails);
       await studentReport.getByRole("button", { name: "Submit Report", exact: true }).click();
       await expect(studentReport).not.toBeVisible();
@@ -507,9 +509,10 @@ test("isolated verification, buyer/seller transaction, persistence, privacy, and
       // same participant pair. Inspect this UI submission, not its audit history.
       const userReport = await admin.api.from("student_reports").select("id,status,details,reason")
         .eq("subject_id", seller.account.id).eq("reporter_id", buyer.account.id)
-        .eq("details", studentReportDetails).eq("reason", "other").single();
+        .eq("details", "[Privacy violation] " + studentReportDetails).eq("reason", "other").single();
       expect(isSuccessfulApiResult(userReport), "The exact UI report must be readable without a cardinality or transport error").toBe(true);
       expect(userReport.data?.status).toBe("pending");
+      await expect(buyer.page.getByText(userReport.data!.id)).toBeVisible();
       await admin.page.goto(`/admin/reports/student/${userReport.data!.id}`);
       await moderate(admin.page, "Dismiss report", /Dismiss this report/, "Private dismissal note", `QA ${runId}: Isolated student report dismissed.`);
     });

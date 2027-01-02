@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { STUDENT_REPORT_REASONS } from "@/features/moderation/rules";
+import { reportPrefix, STUDENT_REPORT_REASONS } from "@/features/moderation/rules";
 import type { ModerationActionResult, ReportKind } from "@/features/moderation/types";
 import { isAbuseLimitError } from "@/lib/abuse-limits";
 import { requireActiveAdmin, requireVerifiedActiveStudent } from "@/lib/auth/authorization";
@@ -44,16 +44,20 @@ export async function submitStudentReport(
   reason: string,
   details: string,
 ): Promise<ModerationActionResult> {
-  const parsed = studentReport.safeParse({ subjectId, reason, details });
+  const prefix = reportPrefix(reason);
+  const parsed = studentReport.safeParse({ subjectId, reason: prefix ? "other" : reason, details });
   if (!parsed.success) {
     return failed(parsed.error.issues[0]?.message ?? "Complete the report and try again.");
   }
+
+  const description = prefix + parsed.data.details;
+  if (description.length > 1000) return failed(`Use at most ${1000 - prefix.length} characters for this reason.`);
 
   const { supabase } = await requireVerifiedActiveStudent("/marketplace");
   const { data, error } = await supabase.rpc("report_student", {
     p_subject_id: parsed.data.subjectId,
     p_reason: parsed.data.reason,
-    p_details: parsed.data.details || undefined,
+    p_details: description || undefined,
   });
   if (error || !data) {
     if (error) console.warn("Student report failed", { code: error.code });
@@ -61,7 +65,7 @@ export async function submitStudentReport(
     return failed("Unable to submit this report. Check that the student is still eligible, then try again.");
   }
   revalidatePath("/admin/reports");
-  return succeeded("Report submitted privately to the moderation team.");
+  return succeeded(`Report submitted privately to the moderation team. Reference: ${data}`);
 }
 
 export async function moderateUser(

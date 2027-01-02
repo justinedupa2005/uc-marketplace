@@ -12,7 +12,7 @@ export default function PoliciesPage() {
       <Link href="/">UC Marketplace home</Link>
       <h1 className="text-3xl font-bold">Privacy and marketplace terms</h1>
       <p className="rounded-lg bg-amber-50 p-4">
-        Pre-launch draft. Use test data only. Do not upload a real school ID or arrange real sales during testing.
+        Private testing only. Use fictional student details and a test inbox you control. Do not upload a real school ID or arrange real sales during testing.
       </p>
       <p>Last updated: <time dateTime={POLICY_VERSION}>{new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" }).format(new Date(POLICY_VERSION))}</time></p>
       <nav aria-label="On this page" className="flex flex-wrap gap-5">
@@ -25,15 +25,15 @@ export default function PoliciesPage() {
       <section aria-labelledby="privacy">
         <h2 id="privacy">Privacy policy</h2>
         <h3>Accounts and verification</h3>
-        <p>We use your name, email, student number, course and year level to manage your account and check student eligibility. Supabase handles sign-in. Verification requires your consent to store a school ID image. If you decline, you cannot use features that require verification.</p>
+        <p>We use your name, email, student number, course and year level to manage your account and check student eligibility. Supabase handles sign-in. Verification requires your consent to store a school ID image. We record the policy version and time separately at registration and ID submission. If you decline verification, you cannot buy, sell or send messages. While approval is pending you may browse listings.</p>
         <h3>Who sees your information</h3>
-        <p>Supabase stores account records and uploaded files. Your ID stays in private storage for you and authorized reviewers. It does not appear on listings. Other members can see your marketplace profile and listings. Anyone with a public avatar link can view that image. Never post an ID, password or private contact details in photos or descriptions.</p>
+        <p>Supabase stores account records and uploaded files. Your ID stays in private storage for you and authorized administrators who complete a second sign-in check. It does not appear on listings. Other members can see your marketplace profile and listings. Anyone with a public avatar link can view that image. Never post an ID, password or private contact details in photos or descriptions.</p>
         <p className="mt-3">We store messages, favorites, reservations and meetup details to run the marketplace. Conversation participants can read their messages. Moderators review reports, evidence and account activity to handle abuse. Vercel hosts the app. Brevo delivers account emails, so it receives your email address. When the security check is shown on sign-in and account forms, Cloudflare receives your IP address and browser details to tell people from bots. Service logs help diagnose failures and protect accounts.</p>
         <h3>Account security</h3>
         <p>We use sign-in and activity counts to detect unusual activity. Changes to your password or email address generate an in-app notification. If you do not recognize a change, use Sign out on all devices on your profile and contact support. An existing session may work until its access token expires.</p>
         <h3 id="deletion">Storage and deletion</h3>
         <p>{schoolIdRetentionNotice().policy}</p>
-        <p className="mt-3">Removing a listing hides it from browsing and can leave a history record. You can ask us to delete your account from your profile page, under Delete Account. You can cancel for {accountDeletion.waitDays} days. {accountDeletion.productionEnabled ? `We aim to finish within ${accountDeletion.deadlineDays} days of your request.` : "Automatic account deletion is still being tested. Contact support if you need your data removed."} We delete your name, email, password, student number, course, year level, photos, school ID image, review record, favorites and notifications, and take down your listings. Messages you sent, past reservations and reports stay without your name, because other students and moderators rely on them. If a reservation or a report about you is still open, or a specific appeal or investigation needs your records, we deal with that first.</p>
+        <p className="mt-3">Removing a listing hides it from browsing and can leave a history record. You can ask us to delete your account from your profile page, under Delete Account. You can cancel for {accountDeletion.waitDays} days. {accountDeletion.productionEnabled ? `We aim to finish within ${accountDeletion.deadlineDays} days of your request.` : "Automatic account deletion is still being tested. Contact support if you need your data removed."} We delete your name, email, password, student number, course, year level, photos, school ID image, review record, favorites and notifications, and take down your listings. Messages you sent, past reservations and reports stay without your name, because other students and moderators rely on them. Text you wrote may still identify you. If a reservation or a report about you is still open, or a specific appeal or investigation needs your records, we deal with that first.</p>
         <p className="mt-3">Contact us to request access, correction, or withdrawal of consent, or if you cannot sign in to delete your account. We will check your identity, explain any records we need to retain and tell you how the request affects your access.</p>
       </section>
       <section aria-labelledby="cookies">
@@ -51,12 +51,16 @@ export default function PoliciesPage() {
         <h2 id="terms">Terms and conditions</h2>
         <h3>Participation</h3>
         <p>UC Marketplace is intended for UC Main students. You must be 18 or older, or have permission from your parent or guardian. Use your own account, keep sign-in codes private and provide accurate information. List only items you own or have permission to sell. Describe defects, prices and availability honestly. Respect reservations and tell the other person promptly if plans change.</p>
+        <h3 id="guardian">If you are under 18</h3>
+        <p>Read these terms and the privacy notice with your parent or guardian. Ask them to <a href="#contact">contact support</a> before registration to confirm permission. Do not send documents or student numbers. The registration checkbox is a personal declaration. It does not verify who your guardian is. Wait for confirmation before proceeding.</p>
         <h3>Prohibited items and conduct</h3>
         <p>Do not offer stolen or counterfeit goods, weapons, drugs, alcohol, tobacco, vapes, restricted products, personal data, credentials or academic cheating services. No scams, impersonation, harassment, spam, misleading listings, false reports or attempts to evade restrictions.</p>
         <h3>Transactions and disputes</h3>
         <p>Students are responsible for inspecting items and agreeing on prices and exchanges. UC Marketplace does not hold payments or guarantee items. Meet in a safe public place. Never send a deposit to an unknown seller. Paid placement is unavailable.</p>
         <p>Keep meetup plans in the app. Leave if you feel pressured. Sellers should check their own payment account before handing over an item. A screenshot alone cannot prove payment.</p>
-        <p className="mt-3">Report a listing or student through the app. Include the listing reference and relevant facts. Administrators may remove listings or suspend accounts. If you disagree with a decision, contact us with the reference and your reason for requesting a review.</p>
+        <h3 id="reports">Reporting and appeals</h3>
+        <p>Use Report Listing or Report Student. Describe what happened and when. Leave out passwords, IDs and private contact details. Save the report reference. If you cannot use the form, <a href="#contact">contact support</a>. For immediate danger, seek help from campus security or local emergency services first.</p>
+        <p className="mt-3">Moderators review the evidence privately. Depending on severity and repeated violations, they may issue a warning, remove a listing, suspend access or disable an account. Retaliation is prohibited. To appeal, email support with the reference or decision date and explain what should be reconsidered.</p>
       </section>
       <section aria-labelledby="refunds">
         <h2 id="refunds">Refund policy</h2>
@@ -65,7 +69,7 @@ export default function PoliciesPage() {
       <section aria-labelledby="contact">
         <h2 id="contact">Contact and requests</h2>
         <p>UC Marketplace is run by Justine as an independent project. It is not an official University of Cebu service.</p>
-        <p className="mt-3">Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address. Do not attach ID images, passwords or sign-in codes.</p>
+        <p className="mt-3">Email <a className="break-all" href="mailto:ucmarketplace.security@gmail.com">ucmarketplace.security@gmail.com</a> from your registered address if you have one. Do not attach ID images, passwords or sign-in codes.</p>
         <p className="mt-3">We only email you about your account, such as confirmation and password reset codes. We send no newsletters or advertising. The picture on our home page was made with an AI tool.</p>
       </section>
       <Link className="inline-block" href="/register">Back to registration</Link>

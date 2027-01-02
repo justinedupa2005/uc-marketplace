@@ -2,15 +2,18 @@ import retention from "../../../config/school-id-retention.json";
 
 /** Public wording comes from the same file the deletion job reads. */
 export function schoolIdRetentionNotice(policy: typeof retention = retention) {
-  if (!policy.approved) {
-    return {
-      form: "Submitted images can remain after review.",
-      policy: "Submitted IDs can remain after a review. There is no approved automatic deletion schedule yet. Encrypted recovery copies can retain earlier records.",
-    };
-  }
-  const { retentionDays, cleanupGraceDays, abandonedUploadHours, backupExpiryDays } = policy;
+  const { retentionDays, abandonedUploadHours, stalePendingDays } = policy;
+  const enabled = policy.approved && policy.productionEnabled && policy.backupExpiryVerified === true;
   return {
-    form: `We delete the image ${retentionDays} days after your request is approved or rejected.`,
-    policy: `We keep your school ID image while your request is waiting for review and for ${retentionDays} days after we approve or reject it, so that mistakes and appeals can be checked. We then delete it. The cleanup can take up to ${cleanupGraceDays} more days, and encrypted recovery copies expire within ${backupExpiryDays} days after that. Uploads that were never submitted become due for deletion after ${abandonedUploadHours} hours. You can ask us to delete a reviewed image sooner. We may keep an image longer only while a specific appeal, investigation or legal duty requires it. We keep the review record, which includes the name, student number, course and year level you submitted, the decision and its date, while your account is open.`,
+    form: enabled
+      ? `Reviewed images become due for deletion after ${retentionDays} days.`
+      : "Automatic deletion is off during testing. Images may remain after review.",
+    policy: [
+      enabled ? "Automatic cleanup is enabled." : "Automatic cleanup is off during testing. The following schedule is our target, not a guarantee.",
+      `We flag pending cases after ${stalePendingDays} days. We keep the image during review and schedule it for deletion ${retentionDays} days after approval or rejection. Unsubmitted uploads become due after ${abandonedUploadHours} hours.`,
+      "You can request earlier removal of a reviewed image. A specific appeal, investigation or legal duty can delay removal.",
+      "Deleting an image does not remove a verified badge. While your account is open we keep the review decision, date, reviewer, submitted identity details and consent record.",
+      "Encrypted recovery copies may contain older images and records. We cannot guarantee when every backup copy will expire.",
+    ].join(" "),
   };
 }

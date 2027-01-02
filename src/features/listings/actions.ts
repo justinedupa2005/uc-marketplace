@@ -96,14 +96,14 @@ export async function submitListingReport(
   const { supabase } = await requireVerifiedActiveStudent(
     `/listing/${parsed.data.listingId}`,
   );
-  const { error } = await supabase.rpc("report_listing", {
+  const { data, error } = await supabase.rpc("report_listing", {
     p_listing_id: parsed.data.listingId,
     p_reason: parsed.data.reason,
     p_details: parsed.data.details || undefined,
   });
 
-  if (error) {
-    logActionFailure("report", error.code);
+  if (error || !data) {
+    if (error) logActionFailure("report", error.code);
     return invalidRequest(isAbuseLimitError(error)
       ? "You've sent several reports recently. Please try again later, or contact support if this is urgent."
       : "Unable to submit this report. Please try again.");
@@ -111,7 +111,7 @@ export async function submitListingReport(
 
   return {
     ok: true,
-    message: "Report submitted. Our moderation team can now review it.",
+    message: `Report submitted. Our moderation team can now review it. Reference: ${data}`,
   };
 }
 

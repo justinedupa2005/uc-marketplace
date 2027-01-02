@@ -75,7 +75,7 @@ select pg_temp.qa15_login('seller'); set local role authenticated;
 insert into storage.objects (bucket_id, name, owner_id)
 select 'student-verifications', subject.id::text || '/' || resource.id::text || '/student-id.png', subject.id::text
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'seller' and resource.label = 'seller_verification';
-select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png')
+select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png', '2027-01-02')
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'seller' and resource.label = 'seller_verification';
 select pg_temp.qa15_assert('submission atomically creates evidence snapshot and pending profile',
   (select verification_status = 'pending' from public.profiles where id = auth.uid())
@@ -88,7 +88,7 @@ select pg_temp.qa15_login('buyer'); set local role authenticated;
 insert into storage.objects (bucket_id, name, owner_id)
 select 'student-verifications', subject.id::text || '/' || resource.id::text || '/student-id.png', subject.id::text
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'buyer' and resource.label = 'buyer_verification';
-select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png')
+select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png', '2027-01-02')
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'buyer' and resource.label = 'buyer_verification';
 select pg_temp.qa15_assert('buyer cannot browse seller private school ID', not exists (
   select 1 from storage.objects where bucket_id = 'student-verifications' and owner_id = (select id::text from pg_temp.qa15_subjects where label = 'seller')));
@@ -98,14 +98,14 @@ select pg_temp.qa15_login('pending'); set local role authenticated;
 insert into storage.objects (bucket_id, name, owner_id)
 select 'student-verifications', subject.id::text || '/' || resource.id::text || '/student-id.png', subject.id::text
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'pending' and resource.label = 'pending_verification';
-select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png')
+select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png', '2027-01-02')
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'pending' and resource.label = 'pending_verification';
 reset role;
 select pg_temp.qa15_login('rejected'); set local role authenticated;
 insert into storage.objects (bucket_id, name, owner_id)
 select 'student-verifications', subject.id::text || '/' || resource.id::text || '/student-id.png', subject.id::text
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'rejected' and resource.label = 'rejected_verification';
-select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png')
+select public.submit_verification(resource.id, subject.id::text || '/' || resource.id::text || '/student-id.png', '2027-01-02')
 from pg_temp.qa15_subjects subject cross join pg_temp.qa15_resources resource where subject.label = 'rejected' and resource.label = 'rejected_verification';
 reset role;
 

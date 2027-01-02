@@ -73,10 +73,10 @@ select
     'authenticated', 'public.profiles', 'verification_status', 'UPDATE'
   ) as students_can_update_verification_status,
   has_function_privilege(
-    'authenticated', 'public.submit_verification(uuid,text)', 'EXECUTE'
+    'authenticated', 'public.submit_verification(uuid,text,text)', 'EXECUTE'
   ) as students_can_call_submission_rpc,
   has_function_privilege(
-    'anon', 'public.submit_verification(uuid,text)', 'EXECUTE'
+    'anon', 'public.submit_verification(uuid,text,text)', 'EXECUTE'
   ) as anonymous_can_call_submission_rpc,
   has_function_privilege(
     'authenticated', 'public.review_verification(uuid,text,text)',

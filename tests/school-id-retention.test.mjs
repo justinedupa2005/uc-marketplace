@@ -21,8 +21,9 @@ function fakeClient({ due = [path], claim = true, removed = true, fail } = {}) {
   };
 }
 
-test("retention stays unapproved until the owner decides", () => {
-  assert.equal(retention.approved, false);
+test("the seven-day policy is approved for rehearsal only", () => {
+  assert.equal(retention.approved, true);
+  assert.deepEqual([retention.retentionDays, retention.stalePendingDays, retention.abandonedUploadHours], [7, 7, 24]);
   assert.equal(retention.productionEnabled, false);
   assert.throws(() => validatePolicy({ ...retention, retentionDays: 0 }), /retentionDays/);
 });
@@ -32,8 +33,9 @@ test("target validation refuses production, mixed projects, public keys and miss
   assert.equal(validateTarget(env("purge"), purge, retention).ref, ref);
   const live = { PRIVACY_ENV: "production", PRIVACY_PROJECT_REF: production, PRIVACY_SERVICE_ROLE_KEY: key(production), PRIVACY_CONFIRM: `${production}:purge` };
   assert.throws(() => validateTarget(live, purge, retention), /not approved/);
-  assert.throws(() => validateTarget(live, purge, { ...retention, approved: true }), /not approved/);
-  assert.equal(validateTarget(live, purge, { ...retention, approved: true, productionEnabled: true }).mode, "production");
+  assert.throws(() => validateTarget(live, purge, { ...retention, approved: false, productionEnabled: true }), /not approved/);
+  assert.throws(() => validateTarget(live, purge, { ...retention, productionEnabled: true }), /not approved/);
+  assert.equal(validateTarget(live, purge, { ...retention, approved: true, productionEnabled: true, backupExpiryVerified: true }).mode, "production");
   for (const change of [{ PRIVACY_PROJECT_REF: production }, { PRIVACY_SERVICE_ROLE_KEY: key(production) }, { PRIVACY_SERVICE_ROLE_KEY: key(ref, "anon") },
     { PRIVACY_SERVICE_ROLE_KEY: undefined }, { PRIVACY_CONFIRM: `${ref}:plan` }, { PRIVACY_ENV: undefined }]) {
     assert.throws(() => validateTarget(env("purge", change), purge, retention));
@@ -45,7 +47,7 @@ test("zero-day rehearsal is limited to one staging image", () => {
   assert.equal(validateTarget(env("purge"), one, retention).mode, "staging");
   assert.throws(() => validateTarget(env("purge"), parseArguments(["purge", "--days=0"]), retention), /--verification/);
   assert.throws(() => validateTarget({ PRIVACY_ENV: "production", PRIVACY_PROJECT_REF: production, PRIVACY_SERVICE_ROLE_KEY: key(production),
-    PRIVACY_CONFIRM: `${production}:purge` }, one, { ...retention, approved: true, productionEnabled: true }), /staging/);
+    PRIVACY_CONFIRM: `${production}:purge` }, one, { ...retention, approved: true, productionEnabled: true, backupExpiryVerified: true }), /staging/);
 });
 
 test("arguments accept only case references, not personal details", () => {

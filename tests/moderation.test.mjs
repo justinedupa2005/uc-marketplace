@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import {
   ADMIN_PAGE_SIZE,
+  reportPrefix,
+  REPORT_TOPICS,
   getAdminPage,
   getAdminPageCount,
   getAdminPageHref,
@@ -16,6 +18,9 @@ import {
 } from "../src/features/moderation/rules.ts";
 
 test("student reporting accepts only the controlled reasons", () => {
+  for (const [key, label] of REPORT_TOPICS) assert.equal(reportPrefix(key), "[" + label + "] ");
+  assert.equal(reportPrefix("forged"), "");
+  assert.equal(reportPrefix("other"), "");
   assert.deepEqual(STUDENT_REPORT_REASONS, [
     "scam", "harassment", "abusive_behavior", "impersonation",
     "unsafe_meetup", "spam", "other",

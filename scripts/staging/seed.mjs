@@ -82,7 +82,7 @@ and u.email='staging-admin@example.test' and u.raw_app_meta_data->>'staging_fixt
       const id = randomUUID();
       const document = fixtureStoragePaths(account.id, id).verification;
       data(await account.client.storage.from("student-verifications").upload(document, QA_IMAGE, { contentType: "image/png", upsert: false }));
-      data(await account.client.rpc("submit_verification", { p_verification_id: id, p_document_path: document }));
+      data(await account.client.rpc("submit_verification", { p_policy_version: "2027-01-02", p_verification_id: id, p_document_path: document }));
     }
     if (role !== "pending") {
       const state = data(await account.client.from("profiles").select("verification_status").eq("id", account.id).single());

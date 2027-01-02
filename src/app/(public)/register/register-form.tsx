@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
 import { CONNECTION_LOST_MESSAGE, keepFormValues, withConnectionFallback } from "@/lib/forms";
+import { POLICY_VERSION } from "@/lib/auth/validation";
 import { COURSE_OPTIONS, YEAR_LEVEL_OPTIONS } from "@/lib/auth/options";
 
 import { register, type RegistrationState } from "./actions";
@@ -39,6 +40,8 @@ export function RegisterForm() {
         });
       }}
     >
+      <input type="hidden" name="policyVersion" value={POLICY_VERSION} />
+      <p className="rounded-lg bg-amber-50 p-3 text-sm leading-6">Private testing only. Use fictional student details and a test inbox you control. Under 18? Review the <a className="underline" href="/policies#guardian" target="_blank">guardian instructions</a> together before registering.</p>
       <label className="block" htmlFor="fullName">
         <span className="mb-2 block text-sm font-semibold">Full name</span>
         <input
@@ -225,7 +228,7 @@ export function RegisterForm() {
           />
           <span>
             I agree to the <a href="/policies#terms" className="text-[#0038a8] underline" target="_blank">terms</a> and have read the{" "}
-            <a href="/policies#privacy" className="text-[#0038a8] underline" target="_blank">privacy policy</a>.
+            <a href="/policies#privacy" className="text-[#0038a8] underline" target="_blank">privacy policy</a> dated {POLICY_VERSION}.
           </span>
         </label>
         <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">

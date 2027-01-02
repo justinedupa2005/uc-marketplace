@@ -151,6 +151,7 @@ export function ReportListingDialog({ listingId }: { listingId: string }) {
       </dialog>
 
       <ActionNotice
+        persistent
         message={feedback?.variant === "success" ? feedback.message : null}
         variant="success"
         onDismiss={dismissFeedback}

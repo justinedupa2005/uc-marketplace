@@ -1,65 +1,29 @@
 # School ID retention and deletion
 
-Status: **draft, not run on any hosted project**. The owner chose 30 days on
-23 December 2026. The notice, the recovery-copy period and production use are
-not approved yet, so `approved` stays false.
+Approved for synthetic rehearsals only. Hosted automatic deletion is off.
+The private student-verifications bucket allows the owner and active
+administrators with a second factor to read an ID through the app.
+Keep service credentials outside the app. Never include images in support tickets.
 
-## What happens today
-
-- Images sit in the private `student-verifications` bucket. The owner and any
-  active administrator can read them, before and after review.
-- Students cannot delete a submitted image, and nothing else deletes one.
-- Deleting an account removes the review record but leaves its image behind.
-- The laptop recovery vault is never pruned, so it keeps every copied image.
-
-## Proposed rule
-
-| Case | Deleted |
+| Case | Operating target |
 | --- | --- |
-| Approved or rejected request | 30 days after the decision |
-| Request waiting for review | Never while pending. Counted as stale after 14 days |
-| Upload never submitted, or account closed | Once the file is 24 hours old |
-| Student asks sooner, already reviewed | At the next run |
-| Appeal, investigation or legal duty | Held until released |
-| Encrypted recovery copies | 7 days after the snapshot |
+| Approved or rejected | Due 7 days after review, allow one daily cleanup cycle |
+| Pending | Flag after 7 days for a person to review. Never purge automatically |
+| Unsubmitted upload | Due after 24 hours |
+| Early request for a reviewed image | Due on next run unless held |
+| Specific appeal, investigation or legal duty | Record a reason, review date and release when resolved |
+| Encrypted recovery copies | Target 7 days from capture. Expiry unverified |
 
-The review record (submitted name, student number, course, year level,
-decision and date) stays while the account is open. All periods live in
-`config/school-id-retention.json`. The job and the public wording both read it.
+Keep the review decision and submitted identity details while the account is open.
+Deleting the image preserves the badge. New submissions and registrations record
+the submitted policy version and server time privately. No backfill. A receipt
+records a declaration and cannot establish parental permission.
 
-### Policy wording
-
-The policies page shows this once `approved` is true. Until then it keeps
-saying that no deletion schedule is approved.
-
-> We keep your school ID image while your request is waiting for review and
-> for 30 days after we approve or reject it, so that mistakes and appeals
-> can be checked. We then delete it. The cleanup can take up to 7 more days,
-> and encrypted recovery copies expire within 7 days after that. Uploads
-> that were never submitted become due for deletion after 24 hours. You can
-> ask us to delete a reviewed image sooner. We may keep an image longer only
-> while a specific appeal, investigation or legal duty requires it. We keep
-> the review record, which includes the name, student number, course and
-> year level you submitted, the decision and its date, while your account is
-> open.
-
-The upload form shows: "We delete the image 30 days after your request is
-approved or rejected."
-
-### Guesses to confirm
-
-1. **30 days** is the owner's choice. Philippine rules give no number. The
-   [implementing rules](https://privacy.gov.ph/wp-content/uploads/2023/06/IRR_RA-10173-as-amended.pdf)
-   say data shall not be kept longer than necessary (section 19) and that
-   people must be told the storage period (section 34). It rests on a judgement
-   about how late an appeal may arrive. Confirm it with the school privacy
-   contact. This is not legal advice.
-2. **7 days for recovery copies** copies the approved staging period. No
-   production period has been approved.
-3. **7 days of cleanup slack** allows for a laptop that is off or asleep.
-4. **24 hours and 14 days** are operating choices, not legal ones.
-5. **Keeping the review record while the account is open** needs the same
-   approval. It still holds personal data, including the student number.
+For an under-18 request, pause approval. Ask the guardian to review the notice
+with the student. Handle confirmation privately through support, without ID
+attachments. Record the case reference, decision and date. If the relationship
+cannot be confirmed, leave access restricted. Use only fictional data until the
+privacy contact has reviewed the process.
 
 ## How deletion works
 
@@ -72,7 +36,7 @@ key. The key never enters the web app. For each due image the job:
 3. confirms Storage no longer lists it, then records the time.
 
 An interrupted run is finished by the next one. Output has counts only. The
-job refuses production until `approved` and `productionEnabled` are both true.
+job refuses production until `approved`, `productionEnabled` and `backupExpiryVerified` are all true.
 
 ```sh
 npm run privacy:school-ids -- plan
@@ -92,16 +56,13 @@ never names or student numbers.
 Synthetic accounts only. Steps 2 and 5 change staging and need the owner's
 go-ahead.
 
-1. `npm run staging:audit` then `npm run staging:plan`. Expect three
-   pending migrations (abuse limits, email overflow, school ID retention) and
-   no drift.
-2. `npm run staging:migrate`, then `npm run staging:audit` and
-   `npm run db:types:check`. The types in this draft were edited by hand, so
-   regenerate them if that check fails.
-3. Deploy the matching application commit. Apply the migration first: the new
-   pages read a column that older databases do not have.
+1. `npm run staging:audit` then `npm run staging:plan`. Check for drift.
+2. Back up and test a restore before applying the reviewed migration.
+3. Coordinate the migration and app deployment. The ID submission RPC now requires
+   a third argument for the policy version. Pause submissions during rollout and
+   have students reload any open forms. Check generated types before reopening.
 4. Run `plan`. Note the `stored`, `due` and `held` counts.
-5. Use the approved ID of `staging-suspended@example.test`. Find its
+5. Use a newly created disposable verified fixture with a sample ID. Find its
    verification id in the admin review page address.
    - `hold` it with `REHEARSAL-1`, then run
      `purge --verification=<id> --days=0`. Expect `deleted: 0`.
@@ -125,15 +86,15 @@ by this staging rehearsal.
 
 ## Before production
 
-1. Have the 30-day period and the notice confirmed by the school privacy contact.
-2. Approve and enable pruning of the production recovery vault. Until then
-   deleted IDs survive there, and the backup sentence in the notice is false.
-   The scripts for that vault are not in this repository and were not reviewed.
-   Check whether their restore drill also needs an ID image to exist.
+1. Have the 7-day period and the notice confirmed by the school privacy contact.
+2. Verify expiry in the recovery vault, exported ZIPs, Drive copies, trash,
+   versions and provider backups. Confirm a recent independent restore still
+   works. Obtain explicit approval before pruning. Record the date and evidence
+   before setting backupExpiryVerified. Never delete the sole good recovery copy.
 3. Give the daily job a schedule, after the daily backup. A laptop task fits the
    current setup. A hosted scheduler would not depend on the laptop being on.
-4. Set both flags to true in the same release, so the published wording and the
-   running job change together. The test that pins them to false must change too.
+4. Enable production only after rehearsing the daily job, aligning the public
+   wording and reviewing the production gate tests.
 5. Run `plan` first and compare `due` with what you expect. Watch `overdue`,
    `unconfirmed` and `stalePending` weekly. `overdue` should be zero.
 6. After any restore to a live project, run `purge` before reopening traffic.

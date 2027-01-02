@@ -66,7 +66,7 @@ export function validateOperator(env, command, productionReady, notReadyMessage)
 
 export function validateTarget(env, request, policy) {
   validatePolicy(policy);
-  const target = validateOperator(env, request.command, policy.approved && policy.productionEnabled, "Production school ID retention is not approved and enabled.");
+  const target = validateOperator(env, request.command, policy.approved && policy.productionEnabled && policy.backupExpiryVerified === true, "Production school ID retention is not approved and enabled.");
   if (request.days === 0) ensure(target.mode === "staging" && request.verificationId, "--days=0 needs staging and one --verification.");
   return target;
 }
