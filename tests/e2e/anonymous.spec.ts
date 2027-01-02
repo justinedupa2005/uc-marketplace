@@ -237,6 +237,30 @@ test("registration needs agreement to the terms and an age confirmation", async 
   }
 });
 
+test("touch login keeps its position and the password toggle preserves input", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto("/");
+    const login = page.getByRole("link", { name: "Log In", exact: true });
+    const loginTop = () => login.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate(() => document.fonts.ready);
+    const before = await loginTop();
+    await page.getByRole("button", { name: "Got it" }).tap();
+    expect(Math.abs(await loginTop() - before)).toBeLessThan(1);
+    await login.tap();
+    await expect(page).toHaveURL(/\/login$/);
+    const password = page.locator("#password");
+    await password.fill("example-only");
+    await page.getByRole("button", { name: "Show password" }).tap();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Hide password" }).tap();
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(password).toHaveValue("example-only");
+  } finally {
+    await page.close();
+  }
+});
+
 test("the cookie notice stays closed after a visitor closes it", async ({ page }) => {
   await page.goto("/");
   const notice = page.getByRole("region", { name: "Cookie notice" });

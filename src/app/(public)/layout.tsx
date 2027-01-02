@@ -14,8 +14,8 @@ const links = [
 export default function PublicLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <>
-      <CookieNotice />
       {children}
+      <CookieNotice />
       <footer className="border-t border-[#c4c5d5] bg-white px-5 py-6 text-sm text-[#444653]">
         <nav aria-label="Policies and contact" className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-6 gap-y-3">
           {links.map(([label, href]) => (

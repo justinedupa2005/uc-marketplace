@@ -48,6 +48,14 @@ body {
 }
 
 @layer base {
+  a, button {
+    touch-action: manipulation;
+  }
+
+  button[aria-pressed] > svg {
+    pointer-events: none;
+  }
+
   :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
     min-width: 0;
     max-width: 100%;
