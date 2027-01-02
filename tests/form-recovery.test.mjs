@@ -9,15 +9,15 @@ import ts from "typescript";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const navigation = createRequire(import.meta.url)("next/navigation");
 
-function compile(relative, overrides = {}, expose = "") {
+function compile(relative, overrides = {}, expose = "", env = process.env) {
   const filename = path.join(root, relative);
   const nativeRequire = createRequire(filename);
   const code = ts.transpileModule(readFileSync(filename, "utf8"), {
     fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", code + expose)(
-    (name) => Object.hasOwn(overrides, name) ? overrides[name] : name.startsWith("@/") || name.startsWith("./") ? {} : nativeRequire(name), mod, mod.exports,
+  new Function("require", "module", "exports", "process", code + expose)(
+    (name) => Object.hasOwn(overrides, name) ? overrides[name] : name.startsWith("@/") || name.startsWith("./") ? {} : nativeRequire(name), mod, mod.exports, { env },
   );
   return mod.exports;
 }
@@ -29,6 +29,36 @@ function redirectError() {
 }
 
 describe("forms after a refused or lost submission", () => {
+  test("login waits for verification and cancels automatic continuation after edits", () => {
+    const requested = { current: null };
+    let checking = false;
+    let resumed = 0;
+    const { LoginForm } = compile("src/app/(public)/login/login-form.tsx", {
+      "@/lib/forms": forms,
+      "@/components/security-check": { SecurityCheck: "security-check" },
+      react: {
+        useState: () => [checking, (value) => { checking = value; }],
+        useCallback: (callback) => callback,
+        useRef: () => requested,
+        useActionState: () => [{}, () => assert.fail("premature dispatch"), false],
+      },
+    }, "", { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "configured" });
+    const form = { isConnected: true, requestSubmit() { resumed++; } };
+    for (const edited of [false, true]) {
+      checking = false;
+      const props = LoginForm({ nextPath: "/" }).props;
+      const event = { currentTarget: form, preventDefault() { this.defaultPrevented = true; } };
+      props.onSubmitCapture(event);
+      assert.equal(event.defaultPrevented, true);
+      props.onSubmit(event);
+      if (edited) props.onInput();
+      const check = LoginForm({ nextPath: "/" }).props.children.find(child => child?.type === "div" && child.props.children?.[1]?.type === "security-check");
+      check.props.children[1].props.onVerified();
+      check.props.children[1].props.onVerified();
+      assert.equal(resumed, 1);
+    }
+  });
+
   test("submitting never lets the browser or React empty the form", (t) => {
     t.mock.method(globalThis, "FormData", function FakeFormData(form) { this.form = form; });
     const sent = [];

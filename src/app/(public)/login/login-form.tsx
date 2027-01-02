@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 
 import { FormNotification } from "@/components/form-notification";
 import { SecurityCheck } from "@/components/security-check";
@@ -20,6 +20,14 @@ type LoginFormProps = {
 const loginAction = withConnectionFallback(login, () => ({ message: CONNECTION_LOST_MESSAGE }));
 
 export function LoginForm({ nextPath }: LoginFormProps) {
+  // Do not start the third-party challenge while the student is typing.
+  const [checking, setChecking] = useState(false);
+  const requested = useRef<HTMLFormElement | null>(null);
+  const finishCheck = useCallback(() => {
+    const form = requested.current;
+    requested.current = null;
+    if (form?.isConnected) form.requestSubmit();
+  }, []);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [state, formAction, pending] = useActionState(
     loginAction,
@@ -27,7 +35,21 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   );
 
   return (
-    <form action={formAction} onSubmit={keepFormValues(formAction)} className="mt-7 space-y-5">
+    <form
+      action={formAction}
+      onInput={() => { requested.current = null; }}
+      onSubmitCapture={(event) => {
+        if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !checking) {
+          event.preventDefault();
+          requested.current = event.currentTarget;
+          setChecking(true);
+          return;
+        }
+        requested.current = null;
+      }}
+      onSubmit={keepFormValues(formAction)}
+      className="mt-7 space-y-5"
+    >
       <input type="hidden" name="next" value={nextPath} />
 
       <label className="block" htmlFor="email">
@@ -104,7 +126,12 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         </div>
       )}
 
-      <SecurityCheck attempt={state} />
+      {checking && (
+        <div>
+          <p role="status" className="mb-2 text-sm">Complete the security check to log in.</p>
+          <SecurityCheck attempt={state} onVerified={finishCheck} />
+        </div>
+      )}
 
       <button
         type="submit"
